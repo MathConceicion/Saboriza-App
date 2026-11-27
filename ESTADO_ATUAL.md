@@ -5,6 +5,20 @@ Sessão: auditoria completa do repositório, banco, runtime, frontend e seguran�
 Branch: local, diretório sem repositório Git inicializado
 Veredito: demonstração funcional e buildável, mas não conforme para produção. Existem falhas críticas de LGPD, RBAC, isolamento entre lojas e dependências vulneráveis.
 
+## Atualização de 2026-11-27 — novas funcionalidades
+
+O conteúdo abaixo é o retrato histórico da auditoria de 2026-10-30. Desde então foram implementadas, em três frentes:
+
+1. **Admin e lojas:** detalhes completos da loja, exclusão com confirmação, consulta de lojas por usuário, contagem corrigida de lojas por usuário e melhorias de busca/loading.
+2. **Permissões, solicitações e cancelamento:** alteração de papel pelo admin; entidade `Solicitacao` com cinco tipos (alteração de dados, cancelamento, exclusão de conta, suporte e aumento de limite) e fila de aprovação/recusa com histórico; notificação ao admin sobre novas lojas e solicitações; `CancelarPedidoCommand` com estorno de estoque e cancelamento do item da agenda.
+3. **Financeiro:** entidades `Pagamento` e `Reembolso` com status; todo pedido gera pagamento pendente e o PIX fictício passou a ser comando MediatR que confirma o pagamento atomicamente; métricas de MRR/ARR, histórico de transações, recusa de pagamento e reembolso; relatório financeiro com exportação CSV.
+
+Migrations novas: `20261127223517_Solicitacoes` e `20261127225522_PagamentosEReembolsos`. `dotnet ef migrations has-pending-model-changes` não aponta divergência.
+
+Verificação em 2026-11-27: `dotnet build -t:Rebuild` com 0 erros, `dotnet test` sem projeto de testes, `npm run build` concluído (172 módulos) e `npm run lint` com 0 erros. Avisos restantes são os mesmos de antes (CS8602/CS8604 em `ViaCepService` e NU1902/NU1903/NU1904/NU1510). Não foi possível testar em Docker nesta sessão.
+
+**Importante:** os achados P0 abaixo continuam em aberto. As novas funcionalidades não corrigiram o vazamento de `SenhaHash`/dados de saúde em `AuditLogs`, a ausência de consentimento LGPD, o RBAC de Admin em endpoints de vendedor, o isolamento de produtos por loja, as dependências vulneráveis, o refresh token nem o CSRF. `PedidosController.SimularPix` saiu do controller, mas `AdminController` ainda contém regras com `AppDbContext` direto. O passo imediato está em `PROXIMOS_PASSOS.md`.
+
 ## 1. Sumário Executivo
 
 O sistema está operacional em Docker com PostgreSQL/PostGIS, WebAPI e frontend saudáveis. O build .NET passa com 0 erros e 12 warnings, e o build do frontend passa com 145 módulos. A base possui dados de demonstração e os endpoints públicos principais respondem.
