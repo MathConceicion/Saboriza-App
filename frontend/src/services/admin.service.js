@@ -21,4 +21,9 @@ export const adminService = {
   faturamento({ de, ate }) {
     return apiClient.get("/api/admin/relatorios/faturamento", { params: { de, ate } }).then((r) => r.data)
   },
+  exportarFaturamento({ de, ate }) {
+    return apiClient
+      .get("/api/admin/relatorios/faturamento/exportar", { params: { de, ate }, responseType: "blob" })
+      .then((r) => r.data)
+  },
 }

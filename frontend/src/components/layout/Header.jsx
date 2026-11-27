@@ -49,6 +49,7 @@ export function Header() {
                   <div className="bg-white rounded-xl border border-neutral-200 shadow-card py-1 w-44">
                     <Link to="/buscar" className="block px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 hover:text-primary">Pedir</Link>
                     <Link to="/meus-pedidos" className="block px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 hover:text-primary">Meus pedidos</Link>
+                    <Link to="/solicitacoes" className="block px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-primary">Solicitações</Link>
                     <Link to="/conta" className="block px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-primary">Minha conta</Link>
                     {user.isAdmin ? <Link to="/admin" className="block px-4 py-2 text-sm font-semibold text-danger hover:bg-neutral-100">Admin</Link> : null}
                   </div>

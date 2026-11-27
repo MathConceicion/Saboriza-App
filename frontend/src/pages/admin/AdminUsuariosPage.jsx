@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useUi } from "../../context/UiContext"
+import { useAuth } from "../../context/AuthContext"
 import { usuariosAdminService } from "../../services/usuariosAdmin.service"
 import { Button } from "../../components/ui/Button"
 import { Input } from "../../components/ui/Input"
@@ -15,6 +16,16 @@ const PAPEL_OPCOES = [
   { valor: "2", rotulo: "Vendedor" },
   { valor: "3", rotulo: "Admin" },
 ]
+
+function papelPermitido(usuario, usuarioAtualId) {
+  const papel = String(usuario.papel).toLowerCase()
+  return (papel === "cliente" || papel === "admin" || papel === "1" || papel === "3") && usuario.id !== usuarioAtualId
+}
+
+function proximoPapel(usuario) {
+  const papel = String(usuario.papel).toLowerCase()
+  return papel === "admin" || papel === "3" ? 1 : 3
+}
 
 function badgeParaPapel(papel) {
   const map = {
@@ -32,6 +43,7 @@ function badgeParaPapel(papel) {
 
 export default function AdminUsuariosPage() {
   const { showToast } = useUi()
+  const { user } = useAuth()
   const pedidoRef = useRef(0)
   const [usuarios, setUsuarios] = useState([])
   const [total, setTotal] = useState(0)
@@ -48,6 +60,9 @@ export default function AdminUsuariosPage() {
   const [lojasModalAberta, setLojasModalAberta] = useState(false)
   const [lojasDoUsuario, setLojasDoUsuario] = useState(null)
   const [carregandoLojas, setCarregandoLojas] = useState(false)
+  const [papelAlteracao, setPapelAlteracao] = useState(null)
+  const [papelModalAberta, setPapelModalAberta] = useState(false)
+  const [alterandoPapel, setAlterandoPapel] = useState(false)
 
   useEffect(() => {
     setFiltros((atual) => (atual.busca === buscaDebounced ? atual : { ...atual, busca: buscaDebounced, pagina: 1 }))
@@ -110,6 +125,27 @@ export default function AdminUsuariosPage() {
       carregar()
     } catch (e) {
       showToast(mensagemPorStatus(e, "Não foi possível concluir a ação."), "danger")
+    }
+  }
+
+  function handleAlterarPapel(usuario) {
+    setPapelAlteracao(usuario)
+    setPapelModalAberta(true)
+  }
+
+  async function confirmarAlteracaoPapel() {
+    if (!papelAlteracao) return
+    setAlterandoPapel(true)
+    try {
+      await usuariosAdminService.alterarPapel(papelAlteracao.id, proximoPapel(papelAlteracao))
+      showToast("Permissão alterada com sucesso.", "success")
+      setPapelModalAberta(false)
+      setPapelAlteracao(null)
+      carregar()
+    } catch (e) {
+      showToast(mensagemPorStatus(e, "Não foi possível alterar a permissão."), "danger")
+    } finally {
+      setAlterandoPapel(false)
     }
   }
 
@@ -207,6 +243,11 @@ export default function AdminUsuariosPage() {
                   </dl>
                   <div className="mt-4 grid grid-cols-1 gap-2">
                     <Button size="sm" variant="secondary" onClick={() => handleVerLojas(u)}>Lojas ({u.totalLojas})</Button>
+                    {papelPermitido(u, user?.id) ? (
+                      <Button size="sm" variant="primary" onClick={() => handleAlterarPapel(u)}>
+                        {proximoPapel(u) === 3 ? "Promover a Admin" : "Rebaixar a Cliente"}
+                      </Button>
+                    ) : null}
                     {u.isBloqueado ? (
                       <Button size="sm" variant="success" onClick={() => handleDesbloquear(u)}>Desbloquear</Button>
                     ) : (
@@ -248,6 +289,11 @@ export default function AdminUsuariosPage() {
                       <td className="p-3">
                         <div className="flex flex-wrap justify-end gap-2">
                           <Button size="sm" variant="secondary" onClick={() => handleVerLojas(u)}>Lojas ({u.totalLojas})</Button>
+                          {papelPermitido(u, user?.id) ? (
+                            <Button size="sm" variant="primary" onClick={() => handleAlterarPapel(u)}>
+                              {proximoPapel(u) === 3 ? "Promover a Admin" : "Rebaixar a Cliente"}
+                            </Button>
+                          ) : null}
                           {u.isBloqueado ? (
                             <Button size="sm" variant="success" onClick={() => handleDesbloquear(u)}>Desbloquear</Button>
                           ) : (
@@ -330,6 +376,22 @@ export default function AdminUsuariosPage() {
         ) : (
           <p className="text-sm text-neutral-500">Este usuário não possui lojas cadastradas.</p>
         )}
+      </Modal>
+
+      <Modal
+        open={papelModalAberta}
+        onClose={() => { if (!alterandoPapel) setPapelModalAberta(false) }}
+        title="Alterar permissão"
+      >
+        <p className="mb-4">
+          Confirmar a alteração da permissão de <strong>{papelAlteracao?.nomeCompleto}</strong> para {" "}
+          <strong>{papelAlteracao && proximoPapel(papelAlteracao) === 3 ? "Admin" : "Cliente"}</strong>?
+        </p>
+        <p className="mb-4 text-sm text-neutral-600">O usuário receberá uma notificação e precisará atualizar a sessão.</p>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="ghost" onClick={() => setPapelModalAberta(false)} disabled={alterandoPapel}>Cancelar</Button>
+          <Button loading={alterandoPapel} onClick={confirmarAlteracaoPapel}>Confirmar</Button>
+        </div>
       </Modal>
     </div>
   )

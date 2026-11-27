@@ -13,6 +13,7 @@ const TIPO_OPCOES = [
   { valor: 5, rotulo: "Loja Suspensa" },
   { valor: 6, rotulo: "Usuário Bloqueado" },
   { valor: 7, rotulo: "Sistema" },
+  { valor: 8, rotulo: "Solicitação" },
 ]
 
 function tipoLabel(tipo) {

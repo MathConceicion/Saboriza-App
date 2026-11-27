@@ -7,6 +7,9 @@ export const usuariosAdminService = {
   listarLojas(usuarioId) {
     return apiClient.get(`/api/admin/usuarios/${usuarioId}/lojas`).then((r) => r.data)
   },
+  alterarPapel(usuarioId, papel) {
+    return apiClient.patch(`/api/admin/usuarios/${usuarioId}/papel`, { papel }).then((r) => r.data)
+  },
   bloquear(usuarioId, motivo) {
     return apiClient.patch(`/api/admin/usuarios/${usuarioId}/bloquear`, { motivo }).then((r) => r.data)
   },

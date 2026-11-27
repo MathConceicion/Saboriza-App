@@ -1,5 +1,6 @@
 namespace GastronomiaMarketplace.WebAPI.Controllers;
 
+using System.Text;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,9 +10,13 @@ using GastronomiaMarketplace.Application.SolicitacoesLojas.Queries.ListarSolicit
 using GastronomiaMarketplace.Application.SolicitacoesLojas.Commands.AprovarSolicitacaoLoja;
 using GastronomiaMarketplace.Application.SolicitacoesLojas.Commands.RecusarSolicitacaoLoja;
 using GastronomiaMarketplace.Application.SolicitacoesLojas.Commands.DefinirEmAnalise;
+using GastronomiaMarketplace.Application.Solicitacoes.Queries.ListarSolicitacoesAdmin;
+using GastronomiaMarketplace.Application.Solicitacoes.Commands.AprovarSolicitacao;
+using GastronomiaMarketplace.Application.Solicitacoes.Commands.RecusarSolicitacao;
 using GastronomiaMarketplace.Application.Usuarios.Queries.ListarUsuariosAdmin;
 using GastronomiaMarketplace.Application.Usuarios.Commands.BloquearUsuario;
 using GastronomiaMarketplace.Application.Usuarios.Commands.DesbloquearUsuario;
+using GastronomiaMarketplace.Application.Usuarios.Commands.AlterarPapelUsuario;
 using GastronomiaMarketplace.Application.Lojas.Queries.ListarLojasAdmin;
 using GastronomiaMarketplace.Application.Lojas.Queries.ObterLojaAdmin;
 using GastronomiaMarketplace.Application.Lojas.Queries.ListarLojasDoUsuarioAdmin;
@@ -23,6 +28,11 @@ using GastronomiaMarketplace.Application.Produtos.Commands.DesativarProdutoAdmin
 using GastronomiaMarketplace.Application.Produtos.Commands.AtivarProdutoAdmin;
 using GastronomiaMarketplace.Application.Dashboard.Queries.EstatisticasDashboard;
 using GastronomiaMarketplace.Application.Dashboard.Queries.CrescimentoDashboard;
+using GastronomiaMarketplace.Application.Relatorios.Queries.ExportarFaturamento;
+using GastronomiaMarketplace.Application.Financeiro.Queries.MetricasRecorrentes;
+using GastronomiaMarketplace.Application.Financeiro.Queries.ListarTransacoesAdmin;
+using GastronomiaMarketplace.Application.Financeiro.Commands.RecusarPagamentoAdmin;
+using GastronomiaMarketplace.Application.Financeiro.Commands.RegistrarReembolso;
 using GastronomiaMarketplace.Application.Notificacoes.Queries.ListarNotificacoes;
 using GastronomiaMarketplace.Application.Notificacoes.Queries.ContarNaoLidas;
 using GastronomiaMarketplace.Application.Notificacoes.Commands.MarcarNotificacaoLida;
@@ -163,6 +173,57 @@ public sealed class AdminController : ControllerBase
         return Ok(new { de, ate, faturamentoBrutoTotal = totalBruto, comissaoTotalRetida = totalComissao, repasseTotalVendedores = totalLiquido, totalPedidos, porLoja });
     }
 
+    [HttpGet("relatorios/faturamento/exportar")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ExportarFaturamento([FromQuery] DateTime de, [FromQuery] DateTime ate, CancellationToken ct)
+    {
+        var query = new ExportarFaturamentoQuery(de, ate);
+        var result = await _mediator.Send(query, ct);
+        if (!result.IsSuccess) return BadRequest(new { error = result.Error });
+        return File(
+            Encoding.UTF8.GetBytes(result.Value!),
+            "text/csv; charset=utf-8",
+            $"faturamento-{de:yyyyMMdd}-{ate:yyyyMMdd}.csv");
+    }
+
+    [HttpGet("financeiro/metricas")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> MetricasFinanceiras(CancellationToken ct)
+    {
+        return Ok(await _mediator.Send(new MetricasRecorrentesQuery(), ct));
+    }
+
+    [HttpGet("financeiro/transacoes")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ListarTransacoes(
+        [FromQuery] StatusPagamento? status,
+        [FromQuery] string? busca,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanho = 20,
+        CancellationToken ct = default)
+    {
+        var query = new ListarTransacoesAdminQuery(status, busca, pagina, tamanho);
+        return Ok(await _mediator.Send(query, ct));
+    }
+
+    [HttpPatch("financeiro/pagamentos/{pagamentoId:guid}/recusar")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> RecusarPagamento(Guid pagamentoId, [FromBody] RecusarPagamentoAdminDto dto, CancellationToken ct)
+    {
+        var cmd = new RecusarPagamentoAdminCommand(pagamentoId, _currentUser.UserId ?? Guid.Empty, dto.Motivo);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
+    }
+
+    [HttpPost("financeiro/pagamentos/{pagamentoId:guid}/reembolso")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> RegistrarReembolso(Guid pagamentoId, [FromBody] RegistrarReembolsoDto dto, CancellationToken ct)
+    {
+        var cmd = new RegistrarReembolsoCommand(pagamentoId, _currentUser.UserId ?? Guid.Empty, dto.Motivo);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
+    }
+
     [HttpGet("solicitacoes-lojas")]
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> ListarSolicitacoesLojas(
@@ -204,6 +265,38 @@ public sealed class AdminController : ControllerBase
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
 
+    [HttpGet("solicitacoes")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ListarSolicitacoes(
+        [FromQuery] StatusSolicitacao? status,
+        [FromQuery] TipoSolicitacao? tipo,
+        [FromQuery] string? busca,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanho = 20,
+        CancellationToken ct = default)
+    {
+        var query = new ListarSolicitacoesAdminQuery(status, tipo, busca, pagina, tamanho);
+        return Ok(await _mediator.Send(query, ct));
+    }
+
+    [HttpPatch("solicitacoes/{solicitacaoId:guid}/aprovar")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> AprovarSolicitacao(Guid solicitacaoId, CancellationToken ct)
+    {
+        var cmd = new AprovarSolicitacaoCommand(solicitacaoId, _currentUser.UserId ?? Guid.Empty);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
+    }
+
+    [HttpPatch("solicitacoes/{solicitacaoId:guid}/recusar")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> RecusarSolicitacao(Guid solicitacaoId, [FromBody] RecusarSolicitacaoDto dto, CancellationToken ct)
+    {
+        var cmd = new RecusarSolicitacaoCommand(solicitacaoId, _currentUser.UserId ?? Guid.Empty, dto.Motivo);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
+    }
+
     [HttpGet("usuarios")]
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> ListarUsuariosAdmin(
@@ -233,6 +326,15 @@ public sealed class AdminController : ControllerBase
     public async Task<IActionResult> BloquearUsuario(Guid usuarioId, [FromBody] BloquearUsuarioDto dto, CancellationToken ct)
     {
         var cmd = new BloquearUsuarioCommand(usuarioId, _currentUser.UserId ?? Guid.Empty, dto.Motivo);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
+    }
+
+    [HttpPatch("usuarios/{usuarioId:guid}/papel")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> AlterarPapel(Guid usuarioId, [FromBody] AlterarPapelDto dto, CancellationToken ct)
+    {
+        var cmd = new AlterarPapelUsuarioCommand(usuarioId, dto.Papel, _currentUser.UserId ?? Guid.Empty);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -387,4 +489,7 @@ public sealed class AdminController : ControllerBase
 public sealed record AtualizarTaxaDto(decimal NovaTaxaPercentual);
 public sealed record RecusarSolicitacaoDto(string Motivo);
 public sealed record BloquearUsuarioDto(string Motivo);
+public sealed record AlterarPapelDto(PapelUsuario Papel);
+public sealed record RecusarPagamentoAdminDto(string Motivo);
+public sealed record RegistrarReembolsoDto(string Motivo);
 

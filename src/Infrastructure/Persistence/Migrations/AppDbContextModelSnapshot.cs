@@ -438,6 +438,59 @@ namespace GastronomiaMarketplace.Infrastructure.Persistence.Migrations
                     b.ToTable("Notificacoes", (string)null);
                 });
 
+            modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Pagamento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime?>("AtualizadoEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("CodigoTransacao")
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("CriadoEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Meio")
+                        .IsRequired()
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("MotivoRecusa")
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<Guid>("PedidoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ProcessadoEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PedidoId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CriadoEmUtc");
+
+                    b.ToTable("Pagamentos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Pagamentos_Status", "\"Status\" IN (1,2,3,4)");
+                        });
+                });
+
             modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Pedido", b =>
                 {
                     b.Property<Guid>("Id")
@@ -566,6 +619,109 @@ namespace GastronomiaMarketplace.Infrastructure.Persistence.Migrations
                     b.HasIndex("LojaId");
 
                     b.ToTable("Produtos", (string)null);
+                });
+
+            modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Reembolso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime?>("AtualizadoEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateTime>("CriadoEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<Guid>("PagamentoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ProcessadoEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PagamentoId");
+
+                    b.HasIndex("ProcessadoEmUtc");
+
+                    b.ToTable("Reembolsos", (string)null);
+                });
+
+            modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Solicitacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("AtorDecisaoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateTime>("CriadoEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("DadosAlteradosJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("DecididaEmUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("MotivoRecusa")
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("Tipo")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tipo");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("Status", "CriadoEmUtc");
+
+                    b.ToTable("Solicitacoes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Solicitacoes_Status", "\"Status\" IN (1,2,3)");
+
+                            t.HasCheckConstraint("CK_Solicitacoes_Tipo", "\"Tipo\" IN (1,2,3,4,5)");
+                        });
                 });
 
             modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Usuario", b =>
@@ -781,6 +937,17 @@ namespace GastronomiaMarketplace.Infrastructure.Persistence.Migrations
                     b.Navigation("Vendedor");
                 });
 
+            modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Pagamento", b =>
+                {
+                    b.HasOne("GastronomiaMarketplace.Domain.Entities.Pedido", "Pedido")
+                        .WithMany()
+                        .HasForeignKey("PedidoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pedido");
+                });
+
             modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Pedido", b =>
                 {
                     b.HasOne("GastronomiaMarketplace.Domain.Entities.Usuario", "Cliente")
@@ -809,6 +976,28 @@ namespace GastronomiaMarketplace.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Loja");
+                });
+
+            modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Reembolso", b =>
+                {
+                    b.HasOne("GastronomiaMarketplace.Domain.Entities.Pagamento", "Pagamento")
+                        .WithMany()
+                        .HasForeignKey("PagamentoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pagamento");
+                });
+
+            modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Solicitacao", b =>
+                {
+                    b.HasOne("GastronomiaMarketplace.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("GastronomiaMarketplace.Domain.Entities.Vendedor", b =>

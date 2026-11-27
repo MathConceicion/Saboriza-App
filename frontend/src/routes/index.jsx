@@ -14,15 +14,19 @@ import AgendaPage from "../pages/AgendaPage"
 import PedidosVendedorPage from "../pages/PedidosVendedorPage"
 import ProdutosPage from "../pages/ProdutosPage"
 import ConfiguracoesPage from "../pages/ConfiguracoesPage"
+import SolicitacoesPage from "../pages/SolicitacoesPage"
 import { VendedorShell } from "../components/layout/VendedorShell"
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage"
 import AdminSolicitacoesLojasPage from "../pages/admin/AdminSolicitacoesLojasPage"
+import AdminSolicitacoesPage from "../pages/admin/AdminSolicitacoesPage"
 import AdminUsuariosPage from "../pages/admin/AdminUsuariosPage"
 import AdminLojasPage from "../pages/admin/AdminLojasPage"
 import AdminProdutosPage from "../pages/admin/AdminProdutosPage"
 import AdminNotificacoesPage from "../pages/admin/AdminNotificacoesPage"
 import AdminAuditoriaPage from "../pages/admin/AdminAuditoriaPage"
 import AdminConfiguracoesPage from "../pages/admin/AdminConfiguracoesPage"
+import AdminRelatoriosPage from "../pages/admin/AdminRelatoriosPage"
+import AdminFinanceiroPage from "../pages/admin/AdminFinanceiroPage"
 import AdminShell from "../components/layout/AdminShell"
 import ProtectedRoute from "./ProtectedRoute"
 import AppShell from "../components/layout/AppShell"
@@ -44,6 +48,11 @@ export const router = createBrowserRouter([
         path: "/meus-pedidos",
         element: <ProtectedRoute allowedRoles={["Cliente", "Vendedor", "Admin"]} />,
         children: [{ path: "", element: <MeusPedidosPage /> }],
+      },
+      {
+        path: "/solicitacoes",
+        element: <ProtectedRoute allowedRoles={["Cliente", "Vendedor", "Admin"]} />,
+        children: [{ path: "", element: <SolicitacoesPage /> }],
       },
       {
         path: "/conta",
@@ -87,9 +96,12 @@ export const router = createBrowserRouter([
           { index: true, element: <AdminDashboardPage /> },
           { path: "dashboard", element: <AdminDashboardPage /> },
           { path: "solicitacoes-lojas", element: <AdminSolicitacoesLojasPage /> },
+          { path: "solicitacoes", element: <AdminSolicitacoesPage /> },
           { path: "usuarios", element: <AdminUsuariosPage /> },
           { path: "lojas", element: <AdminLojasPage /> },
           { path: "produtos", element: <AdminProdutosPage /> },
+          { path: "relatorios", element: <AdminRelatoriosPage /> },
+          { path: "financeiro", element: <AdminFinanceiroPage /> },
           { path: "notificacoes", element: <AdminNotificacoesPage /> },
           { path: "auditoria", element: <AdminAuditoriaPage /> },
           { path: "configuracoes", element: <AdminConfiguracoesPage /> },

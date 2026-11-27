@@ -15,6 +15,7 @@ const menuItens = [
     grupo: "Solicitações",
     itens: [
       { id: "solicitacoes-lojas", titulo: "Solicitações de Lojas", icone: "store", rota: "/admin/solicitacoes-lojas" },
+      { id: "solicitacoes", titulo: "Solicitações", icone: "clipboard", rota: "/admin/solicitacoes" },
     ],
   },
   {
@@ -33,6 +34,13 @@ const menuItens = [
     grupo: "Produtos",
     itens: [
       { id: "produtos", titulo: "Produtos", icone: "clipboard", rota: "/admin/produtos" },
+    ],
+  },
+  {
+    grupo: "Financeiro",
+    itens: [
+      { id: "relatorios", titulo: "Relatórios", icone: "chart", rota: "/admin/relatorios" },
+      { id: "financeiro", titulo: "Financeiro", icone: "creditCard", rota: "/admin/financeiro" },
     ],
   },
   {

@@ -30,6 +30,7 @@ public sealed class CriarPedidoCommandHandler : IRequestHandler<CriarPedidoComma
         }
         var pedido = Pedido.Criar(request.ClienteId, request.LojaId, itensPedido, cliente.NomeCompleto);
         _db.Pedidos.Add(pedido);
+        _db.Pagamentos.Add(new Pagamento(pedido.Id, pedido.ValorBruto.Valor));
         await _db.SaveChangesAsync(ct);
         return Result<Guid>.Success(pedido.Id);
     }

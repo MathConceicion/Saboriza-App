@@ -36,6 +36,16 @@ public sealed class Usuario : AggregateRoot
         Papel = PapelUsuario.Cliente;
     }
 
+    public void AlterarPapel(PapelUsuario novoPapel)
+    {
+        if (Papel == PapelUsuario.Vendedor || novoPapel == PapelUsuario.Vendedor)
+            throw new RegraDeNegocioException("O papel de vendedor é controlado pelo fluxo de upgrade.");
+        if (Papel == novoPapel)
+            throw new RegraDeNegocioException("O usuário já possui este papel.");
+        Papel = novoPapel;
+        AtualizadoEmUtc = DateTime.UtcNow;
+    }
+
     public void PromoverParaVendedor()
     {
         if (Papel == PapelUsuario.Admin) throw new RegraDeNegocioException("Admin não pode virar vendedor.");

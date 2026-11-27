@@ -10,6 +10,9 @@ export const pedidosService = {
   listarMeus() {
     return apiClient.get("/api/pedidos/meus").then((r) => r.data)
   },
+  cancelar(pedidoId, motivo) {
+    return apiClient.post(`/api/pedidos/${pedidoId}/cancelar`, { motivo }).then((r) => r.data)
+  },
   aprovar(pedidoId) {
     return apiClient.post(`/api/pedidos/${pedidoId}/aprovar`).then((r) => r.data)
   },

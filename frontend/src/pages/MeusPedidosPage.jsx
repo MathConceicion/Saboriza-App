@@ -71,7 +71,7 @@ export default function MeusPedidosPage() {
           <h2 className="text-lg font-semibold mb-3">Em andamento</h2>
           <div className="flex flex-col gap-4">
             {emAndamento.map((p) => (
-              <PedidoCard key={p.pedidoId} pedido={p} destaque />
+              <PedidoCard key={p.pedidoId} pedido={p} destaque onCancelado={carregar} />
             ))}
           </div>
         </section>
@@ -81,7 +81,7 @@ export default function MeusPedidosPage() {
           <h2 className="text-lg font-semibold mb-3">Pedidos anteriores</h2>
           <div className="flex flex-col gap-4">
             {anteriores.map((p) => (
-              <PedidoCard key={p.pedidoId} pedido={p} />
+              <PedidoCard key={p.pedidoId} pedido={p} onCancelado={carregar} />
             ))}
           </div>
         </section>
@@ -90,8 +90,23 @@ export default function MeusPedidosPage() {
   )
 }
 
-function PedidoCard({ pedido, destaque }) {
+function PedidoCard({ pedido, destaque, onCancelado }) {
   const info = statusInfo(pedido.status)
+  const [cancelando, setCancelando] = useState(false)
+
+  async function handleCancelar() {
+    if (!window.confirm("Cancelar este pedido?")) return
+    setCancelando(true)
+    try {
+      await pedidosService.cancelar(pedido.pedidoId, "Cancelado pelo cliente")
+      onCancelado?.()
+    } catch (e) {
+      window.alert(mensagemPorStatus(e, "Não foi possível cancelar o pedido."))
+    } finally {
+      setCancelando(false)
+    }
+  }
+
   return (
     <article className={["bg-white rounded-2xl border shadow-card p-5", destaque ? "border-primary" : "border-neutral-200"].join(" ")}>
       <div className="flex items-center gap-2 flex-wrap">
@@ -111,7 +126,10 @@ function PedidoCard({ pedido, destaque }) {
         ))}
       </ul>
       {destaque ? (
-        <Link to={`/loja/${pedido.lojaId}`} className="inline-block mt-3 text-sm font-semibold text-primary hover:underline">Ver loja</Link>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <Link to={`/loja/${pedido.lojaId}`} className="text-sm font-semibold text-primary hover:underline">Ver loja</Link>
+          <Button size="sm" variant="danger" loading={cancelando} onClick={handleCancelar}>Cancelar pedido</Button>
+        </div>
       ) : null}
     </article>
   )
@@ -129,4 +147,5 @@ PedidoCard.propTypes = {
     itensResumo: PropTypes.arrayOf(PropTypes.string),
   }).isRequired,
   destaque: PropTypes.bool,
+  onCancelado: PropTypes.func,
 }
