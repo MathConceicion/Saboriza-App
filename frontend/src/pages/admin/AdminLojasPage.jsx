@@ -4,7 +4,8 @@ import { lojasAdminService } from "../../services/lojasAdmin.service"
 import { Button } from "../../components/ui/Button"
 import { Input } from "../../components/ui/Input"
 import { Badge } from "../../components/ui/Badge"
-import { formatDataHora } from "../../lib/formatters"
+import { Modal } from "../../components/ui/Modal"
+import { formatDataHora, formatPreco } from "../../lib/formatters"
 import { mensagemPorStatus } from "../../lib/apiErrors"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 
@@ -18,6 +19,12 @@ export default function AdminLojasPage() {
   const [busca, setBusca] = useState("")
   const [filtros, setFiltros] = useState({ busca: "", ativo: null, aprovado: null, pagina: 1, tamanho: 20 })
   const buscaDebounced = useDebouncedValue(busca)
+  const [detalhe, setDetalhe] = useState(null)
+  const [detalheAberto, setDetalheAberto] = useState(false)
+  const [carregandoDetalhe, setCarregandoDetalhe] = useState(false)
+  const [lojaParaExcluir, setLojaParaExcluir] = useState(null)
+  const [exclusaoAberta, setExclusaoAberta] = useState(false)
+  const [excluindo, setExcluindo] = useState(false)
 
   useEffect(() => {
     setFiltros((atual) => (atual.busca === buscaDebounced ? atual : { ...atual, busca: buscaDebounced, pagina: 1 }))
@@ -63,6 +70,42 @@ export default function AdminLojasPage() {
       .reativar(loja.id)
       .then(() => { showToast("Loja reativada com sucesso.", "success"); carregar() })
       .catch((e) => showToast(mensagemPorStatus(e, "Não foi possível reativar."), "danger"))
+  }
+
+  async function handleDetalhes(loja) {
+    setDetalheAberto(true)
+    setDetalhe(null)
+    setCarregandoDetalhe(true)
+    try {
+      setDetalhe(await lojasAdminService.obter(loja.id))
+    } catch (e) {
+      setDetalheAberto(false)
+      showToast(mensagemPorStatus(e, "Não foi possível carregar os detalhes."), "danger")
+    } finally {
+      setCarregandoDetalhe(false)
+    }
+  }
+
+  function handleAbrirExclusao(loja) {
+    setLojaParaExcluir(loja)
+    setExclusaoAberta(true)
+  }
+
+  async function handleConfirmarExclusao() {
+    if (!lojaParaExcluir) return
+    setExcluindo(true)
+    try {
+      await lojasAdminService.excluir(lojaParaExcluir.id)
+      showToast("Loja excluída com sucesso.", "success")
+      setExclusaoAberta(false)
+      setLojaParaExcluir(null)
+      if (detalhe?.id === lojaParaExcluir.id) setDetalheAberto(false)
+      carregar()
+    } catch (e) {
+      showToast(mensagemPorStatus(e, "Não foi possível excluir a loja."), "danger")
+    } finally {
+      setExcluindo(false)
+    }
   }
 
   if (loading) return (
@@ -143,11 +186,17 @@ export default function AdminLojasPage() {
                     <dd className="text-right text-neutral-600">{formatDataHora(l.criadoEmUtc)}</dd>
                   </div>
                 </dl>
-                {l.ativo ? (
-                  <Button size="sm" variant="danger" onClick={() => handleSuspender(l)} className="mt-4 w-full">Suspender loja</Button>
-                ) : (
-                  <Button size="sm" variant="success" onClick={() => handleReativar(l)} className="mt-4 w-full">Reativar loja</Button>
-                )}
+                <div className="mt-4 grid grid-cols-1 gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => handleDetalhes(l)}>Ver detalhes</Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    {l.ativo ? (
+                      <Button size="sm" variant="danger" onClick={() => handleSuspender(l)}>Suspender</Button>
+                    ) : (
+                      <Button size="sm" variant="success" onClick={() => handleReativar(l)}>Reativar</Button>
+                    )}
+                    <Button size="sm" variant="danger" onClick={() => handleAbrirExclusao(l)}>Excluir</Button>
+                  </div>
+                </div>
               </article>
             ))}
           </div>
@@ -180,12 +229,14 @@ export default function AdminLojasPage() {
                     </td>
                     <td className="whitespace-nowrap p-3 text-neutral-600">{formatDataHora(l.criadoEmUtc)}</td>
                     <td className="p-3">
-                      <div className="flex justify-end">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => handleDetalhes(l)}>Detalhes</Button>
                         {l.ativo ? (
                           <Button size="sm" variant="danger" onClick={() => handleSuspender(l)}>Suspender</Button>
                         ) : (
                           <Button size="sm" variant="success" onClick={() => handleReativar(l)}>Reativar</Button>
                         )}
+                        <Button size="sm" variant="danger" onClick={() => handleAbrirExclusao(l)}>Excluir</Button>
                       </div>
                     </td>
                   </tr>
@@ -209,6 +260,67 @@ export default function AdminLojasPage() {
           </div>
         </div>
       )}
+
+      <Modal open={detalheAberto} onClose={() => setDetalheAberto(false)} title="Detalhes da loja">
+        {carregandoDetalhe ? (
+          <div className="flex min-h-[180px] items-center justify-center">
+            <div className="h-8 w-40 rounded bg-neutral-200 animate-pulse" />
+          </div>
+        ) : detalhe ? (
+          <div className="space-y-3 text-sm">
+            {detalhe.fotoUrl ? <img src={detalhe.fotoUrl} alt={detalhe.nome} className="h-36 w-full rounded-xl object-cover" /> : null}
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-neutral-900">{detalhe.nome}</h3>
+                {detalhe.descricao ? <p className="mt-1 text-neutral-600">{detalhe.descricao}</p> : null}
+              </div>
+              <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                <Badge tone={detalhe.ativo ? "success" : "danger"}>{detalhe.ativo ? "Ativa" : "Suspensa"}</Badge>
+                <Badge tone={detalhe.aprovado ? "info" : "warning"}>{detalhe.aprovado ? "Aprovada" : "Não aprovada"}</Badge>
+              </div>
+            </div>
+            <dl className="space-y-2">
+              {[
+                ["Categoria", detalhe.categoria],
+                ["Endereço", detalhe.enderecoComercial],
+                ["CEP", detalhe.cep],
+                ["Coordenadas", `${Number(detalhe.latitude).toFixed(6)}, ${Number(detalhe.longitude).toFixed(6)}`],
+                ["Proprietário", detalhe.nomeProprietario],
+                ["E-mail do proprietário", detalhe.emailProprietario],
+                ["Telefone", detalhe.telefoneProprietario],
+                ["CNPJ", detalhe.cnpj || "Não informado"],
+                ["Status do vendedor", detalhe.statusVendedor],
+                ["Taxa de comissão", detalhe.taxaComissaoPercentual != null ? `${Number(detalhe.taxaComissaoPercentual).toLocaleString("pt-BR")}%` : "Taxa global"],
+                ["Horário", detalhe.horarioAbertura && detalhe.horarioFechamento ? `${detalhe.horarioAbertura} às ${detalhe.horarioFechamento}` : "Não informado"],
+                ["Produtos", String(detalhe.totalProdutos)],
+                ["Pedidos", String(detalhe.totalPedidos)],
+                ["Faturamento", formatPreco(detalhe.faturamento ?? 0)],
+                ["Criada em", formatDataHora(detalhe.criadoEmUtc)],
+                ["Atualizada em", detalhe.atualizadoEmUtc ? formatDataHora(detalhe.atualizadoEmUtc) : "—"],
+                ["ID da loja", detalhe.id],
+                ["ID do vendedor", detalhe.vendedorId],
+                ["ID do usuário", detalhe.vendedorUsuarioId],
+              ].map(([rotulo, valor]) => (
+                <div key={rotulo} className="flex justify-between gap-3 border-b border-neutral-100 pb-2 last:border-0 last:pb-0">
+                  <dt className="shrink-0 text-neutral-500">{rotulo}</dt>
+                  <dd className="break-all text-right font-medium">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : (
+          <p className="text-sm text-neutral-500">Não foi possível carregar os detalhes.</p>
+        )}
+      </Modal>
+
+      <Modal open={exclusaoAberta} onClose={() => { if (!excluindo) setExclusaoAberta(false) }} title="Excluir loja">
+        <p className="mb-2">Tem certeza que deseja excluir a loja <strong>{lojaParaExcluir?.nome}</strong>?</p>
+        <p className="mb-4 text-sm text-neutral-600">A loja e todos os seus produtos deixarão de aparecer na plataforma. Esta ação não pode ser desfeita.</p>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="ghost" onClick={() => setExclusaoAberta(false)} disabled={excluindo}>Cancelar</Button>
+          <Button variant="danger" onClick={handleConfirmarExclusao} loading={excluindo}>Excluir loja</Button>
+        </div>
+      </Modal>
     </div>
   )
 }

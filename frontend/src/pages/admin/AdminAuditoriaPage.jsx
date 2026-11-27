@@ -34,7 +34,7 @@ export default function AdminAuditoriaPage() {
 
   useEffect(() => { handleBuscar() }, [])
 
-  if (loading) return (
+  if (loading && !buscou) return (
     <div className="flex min-h-[320px] items-center justify-center">
       <div className="h-8 w-48 rounded bg-neutral-200 animate-pulse" />
     </div>

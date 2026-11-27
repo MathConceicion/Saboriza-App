@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useUi } from "../../context/UiContext"
 import { solicitacoesLojasService } from "../../services/solicitacoesLojas.service"
 import { Button } from "../../components/ui/Button"
@@ -7,6 +7,7 @@ import { Badge } from "../../components/ui/Badge"
 import { Modal } from "../../components/ui/Modal"
 import { formatDataHora } from "../../lib/formatters"
 import { mensagemPorStatus } from "../../lib/apiErrors"
+import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 
 const STATUS_OPCOES = [
   { valor: "", rotulo: "Todas" },
@@ -28,10 +29,18 @@ function badgeParaStatus(status) {
 
 export default function AdminSolicitacoesLojasPage() {
   const { showToast } = useUi()
+  const pedidoRef = useRef(0)
   const [solicitacoes, setSolicitacoes] = useState([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [carregando, setCarregando] = useState(false)
+  const [busca, setBusca] = useState("")
   const [filtros, setFiltros] = useState({ status: "", busca: "", pagina: 1, tamanho: 20 })
+  const buscaDebounced = useDebouncedValue(busca)
+
+  useEffect(() => {
+    setFiltros((atual) => (atual.busca === buscaDebounced ? atual : { ...atual, busca: buscaDebounced, pagina: 1 }))
+  }, [buscaDebounced])
 
   const [modalAberta, setModalAberta] = useState(false)
   const [selecionada, setSelecionada] = useState(null)
@@ -39,7 +48,8 @@ export default function AdminSolicitacoesLojasPage() {
   const [motivoRecusa, setMotivoRecusa] = useState("")
 
   async function carregar() {
-    setLoading(true)
+    const pedido = ++pedidoRef.current
+    setCarregando(true)
     try {
       const r = await solicitacoesLojasService.listar({
         status: filtros.status || undefined,
@@ -47,12 +57,16 @@ export default function AdminSolicitacoesLojasPage() {
         pagina: filtros.pagina,
         tamanho: filtros.tamanho,
       })
+      if (pedido !== pedidoRef.current) return
       setSolicitacoes(r.items ?? r ?? [])
       setTotal(r.totalCount ?? r.total ?? 0)
     } catch (e) {
-      showToast(mensagemPorStatus(e, "Não foi possível listar solicitações."), "danger")
+      if (pedido === pedidoRef.current) showToast(mensagemPorStatus(e, "Não foi possível listar solicitações."), "danger")
     } finally {
-      setLoading(false)
+      if (pedido === pedidoRef.current) {
+        setCarregando(false)
+        setLoading(false)
+      }
     }
   }
 
@@ -118,8 +132,8 @@ export default function AdminSolicitacoesLojasPage() {
           <div className="sm:w-64">
             <Input
               placeholder="Buscar por loja, proprietário ou e-mail"
-              value={filtros.busca}
-              onChange={(e) => setFiltros({ ...filtros, busca: e.target.value, pagina: 1 })}
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
             />
           </div>
           <select
@@ -136,12 +150,12 @@ export default function AdminSolicitacoesLojasPage() {
       </div>
 
       {solicitacoes.length === 0 ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-neutral-500">
+        <div aria-busy={carregando} className={`rounded-xl border border-neutral-200 bg-white p-8 text-center text-neutral-500 ${carregando ? "opacity-60" : ""}`}>
           Nenhuma solicitação encontrada.
         </div>
       ) : (
         <>
-          <div className="space-y-3 xl:hidden">
+          <div aria-busy={carregando} className={`space-y-3 transition-opacity xl:hidden ${carregando ? "opacity-60" : ""}`}>
             {solicitacoes.map((s) => {
               const badge = badgeParaStatus(s.status.valor)
               return (
@@ -185,7 +199,7 @@ export default function AdminSolicitacoesLojasPage() {
             })}
           </div>
 
-          <div className="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white xl:block">
+          <div aria-busy={carregando} className={`hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white transition-opacity xl:block ${carregando ? "opacity-60" : ""}`}>
             <table className="w-full min-w-[880px] text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 text-left text-neutral-600">
@@ -238,10 +252,10 @@ export default function AdminSolicitacoesLojasPage() {
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-neutral-600">Exibindo {solicitacoes.length} de {total} solicitações</p>
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button size="sm" disabled={filtros.pagina === 1} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina - 1 })}>
+            <Button size="sm" disabled={filtros.pagina === 1 || carregando} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina - 1 })}>
               Anterior
             </Button>
-            <Button size="sm" disabled={solicitacoes.length < filtros.tamanho} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina + 1 })}>
+            <Button size="sm" disabled={solicitacoes.length < filtros.tamanho || carregando} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina + 1 })}>
               Próxima
             </Button>
           </div>

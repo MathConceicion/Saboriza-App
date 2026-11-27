@@ -13,8 +13,11 @@ using GastronomiaMarketplace.Application.Usuarios.Queries.ListarUsuariosAdmin;
 using GastronomiaMarketplace.Application.Usuarios.Commands.BloquearUsuario;
 using GastronomiaMarketplace.Application.Usuarios.Commands.DesbloquearUsuario;
 using GastronomiaMarketplace.Application.Lojas.Queries.ListarLojasAdmin;
+using GastronomiaMarketplace.Application.Lojas.Queries.ObterLojaAdmin;
+using GastronomiaMarketplace.Application.Lojas.Queries.ListarLojasDoUsuarioAdmin;
 using GastronomiaMarketplace.Application.Lojas.Commands.SuspenderLoja;
 using GastronomiaMarketplace.Application.Lojas.Commands.ReativarLoja;
+using GastronomiaMarketplace.Application.Lojas.Commands.ExcluirLoja;
 using GastronomiaMarketplace.Application.Produtos.Queries.ListarProdutosAdmin;
 using GastronomiaMarketplace.Application.Produtos.Commands.DesativarProdutoAdmin;
 using GastronomiaMarketplace.Application.Produtos.Commands.AtivarProdutoAdmin;
@@ -216,6 +219,15 @@ public sealed class AdminController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("usuarios/{usuarioId:guid}/lojas")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ListarLojasDoUsuario(Guid usuarioId, CancellationToken ct)
+    {
+        var query = new ListarLojasDoUsuarioAdminQuery(usuarioId);
+        var result = await _mediator.Send(query, ct);
+        return result.IsSuccess ? Ok(result.Value) : NotFound(new { error = result.Error });
+    }
+
     [HttpPatch("usuarios/{usuarioId:guid}/bloquear")]
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> BloquearUsuario(Guid usuarioId, [FromBody] BloquearUsuarioDto dto, CancellationToken ct)
@@ -247,6 +259,24 @@ public sealed class AdminController : ControllerBase
         var query = new ListarLojasAdminQuery(busca, ativo, aprovado, pagina, tamanho);
         var result = await _mediator.Send(query, ct);
         return Ok(result);
+    }
+
+    [HttpGet("lojas/{lojaId:guid}")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ObterLojaAdmin(Guid lojaId, CancellationToken ct)
+    {
+        var query = new ObterLojaAdminQuery(lojaId);
+        var result = await _mediator.Send(query, ct);
+        return result.IsSuccess ? Ok(result.Value) : NotFound(new { error = result.Error });
+    }
+
+    [HttpDelete("lojas/{lojaId:guid}")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ExcluirLoja(Guid lojaId, CancellationToken ct)
+    {
+        var cmd = new ExcluirLojaCommand(lojaId, _currentUser.UserId ?? Guid.Empty);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
 
     [HttpPatch("lojas/{lojaId:guid}/suspender")]
