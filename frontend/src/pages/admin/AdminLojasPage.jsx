@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react"
-import PropTypes from "prop-types"
+import { useEffect, useRef, useState } from "react"
 import { useUi } from "../../context/UiContext"
 import { lojasAdminService } from "../../services/lojasAdmin.service"
 import { Button } from "../../components/ui/Button"
@@ -7,16 +6,26 @@ import { Input } from "../../components/ui/Input"
 import { Badge } from "../../components/ui/Badge"
 import { formatDataHora } from "../../lib/formatters"
 import { mensagemPorStatus } from "../../lib/apiErrors"
+import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 
 export default function AdminLojasPage() {
   const { showToast } = useUi()
+  const pedidoRef = useRef(0)
   const [lojas, setLojas] = useState([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [carregando, setCarregando] = useState(false)
+  const [busca, setBusca] = useState("")
   const [filtros, setFiltros] = useState({ busca: "", ativo: null, aprovado: null, pagina: 1, tamanho: 20 })
+  const buscaDebounced = useDebouncedValue(busca)
+
+  useEffect(() => {
+    setFiltros((atual) => (atual.busca === buscaDebounced ? atual : { ...atual, busca: buscaDebounced, pagina: 1 }))
+  }, [buscaDebounced])
 
   async function carregar() {
-    setLoading(true)
+    const pedido = ++pedidoRef.current
+    setCarregando(true)
     try {
       const r = await lojasAdminService.listar({
         busca: filtros.busca || undefined,
@@ -25,12 +34,16 @@ export default function AdminLojasPage() {
         pagina: filtros.pagina,
         tamanho: filtros.tamanho,
       })
+      if (pedido !== pedidoRef.current) return
       setLojas(r.items ?? r ?? [])
       setTotal(r.totalCount ?? r.total ?? 0)
     } catch (e) {
-      showToast(mensagemPorStatus(e, "Não foi possível listar lojas."), "danger")
+      if (pedido === pedidoRef.current) showToast(mensagemPorStatus(e, "Não foi possível listar lojas."), "danger")
     } finally {
-      setLoading(false)
+      if (pedido === pedidoRef.current) {
+        setCarregando(false)
+        setLoading(false)
+      }
     }
   }
 
@@ -53,107 +66,144 @@ export default function AdminLojasPage() {
   }
 
   if (loading) return (
-    <div className="flex items-center justify-center h-[500px]">
+    <div className="flex min-h-[320px] items-center justify-center">
       <div className="h-8 w-48 rounded bg-neutral-200 animate-pulse" />
     </div>
   )
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="mb-5 flex flex-col gap-4 sm:mb-6 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-neutral-900">Gerenciamento de Lojas</h1>
-          <p className="text-neutral-600">Suspenda, reative e acompanhe todas as lojas da plataforma.</p>
+          <h1 className="font-display text-xl font-bold text-neutral-900 sm:text-2xl">Gerenciamento de Lojas</h1>
+          <p className="text-sm text-neutral-600 sm:text-base">Suspenda, reative e acompanhe todas as lojas da plataforma.</p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <div className="flex-1 sm:w-64">
+        <div className="grid w-full grid-cols-1 gap-3 sm:flex xl:w-auto">
+          <div className="sm:flex-1 xl:w-56 xl:flex-none">
             <Input
-              placeholder="Buscar por nome da loja ou proprietário"
-              value={filtros.busca}
-              onChange={(e) => setFiltros({ ...filtros, busca: e.target.value, pagina: 1 })}
+              placeholder="Buscar por loja ou proprietário"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
             />
           </div>
-          <div className="flex-1 sm:w-56">
-            <select
-              value={filtros.ativo === null ? "" : filtros.ativo ? "1" : "0"}
-              onChange={(e) => setFiltros({ ...filtros, ativo: e.target.value === "" ? null : e.target.value === "1", pagina: 1 })}
-              className="h-11 px-3 rounded-xl border border-neutral-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="">Todos</option>
-              <option value="1">Ativas</option>
-              <option value="0">Suspensas</option>
-            </select>
-          </div>
-          <div className="flex-1 sm:w-56">
-            <select
-              value={filtros.aprovado === null ? "" : filtros.aprovado ? "1" : "0"}
-              onChange={(e) => setFiltros({ ...filtros, aprovado: e.target.value === "" ? null : e.target.value === "1", pagina: 1 })}
-              className="h-11 px-3 rounded-xl border border-neutral-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="">Todos</option>
-              <option value="1">Aprovadas</option>
-              <option value="0">Não Aprovadas</option>
-            </select>
-          </div>
+          <select
+            value={filtros.ativo === null ? "" : filtros.ativo ? "1" : "0"}
+            onChange={(e) => setFiltros({ ...filtros, ativo: e.target.value === "" ? null : e.target.value === "1", pagina: 1 })}
+            className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary sm:w-36"
+            aria-label="Filtrar por situação"
+          >
+            <option value="">Todas as situações</option>
+            <option value="1">Ativas</option>
+            <option value="0">Suspensas</option>
+          </select>
+          <select
+            value={filtros.aprovado === null ? "" : filtros.aprovado ? "1" : "0"}
+            onChange={(e) => setFiltros({ ...filtros, aprovado: e.target.value === "" ? null : e.target.value === "1", pagina: 1 })}
+            className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary sm:w-40"
+            aria-label="Filtrar por aprovação"
+          >
+            <option value="">Todas as aprovações</option>
+            <option value="1">Aprovadas</option>
+            <option value="0">Não Aprovadas</option>
+          </select>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-neutral-200 text-left text-neutral-600">
-              <th className="p-3">Loja</th>
-              <th className="p-3">Proprietário</th>
-              <th className="p-3">Categoria</th>
-              <th className="p-3">Produtos</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Criação</th>
-              <th className="p-3 text-right">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lojas.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="p-6 text-center text-neutral-500">
-                  Nenhuma loja encontrada.
-                </td>
-              </tr>
-            ) : (
-              lojas.map((l) => (
-                <tr key={l.id} className="border-b border-neutral-100 hover:bg-neutral-50 transition-colors">
-                  <td className="p-3">
-                    <div className="font-semibold">{l.nome}</div>
-                    <div className="text-xs text-neutral-500">{l.enderecoComercial} — {l.categoria}</div>
-                  </td>
-                  <td className="p-3">{l.nomeProprietario}</td>
-                  <td className="p-3">{l.categoria}</td>
-                  <td className="p-3">{l.totalProdutos}</td>
-                  <td className="p-3">
-                    {l.ativo ? <Badge tone="success">Ativa</Badge> : <Badge tone="danger">Suspensa</Badge>}
-                  </td>
-                  <td className="p-3 text-neutral-600">{formatDataHora(l.criadoEmUtc)}</td>
-                  <td className="p-3 text-right">
-                    {l.ativo ? (
-                      <Button size="sm" variant="danger" onClick={() => handleSuspender(l)}>Suspender</Button>
-                    ) : (
-                      <Button size="sm" variant="success" onClick={() => handleReativar(l)}>Reativar</Button>
-                    )}
-                  </td>
+      {lojas.length === 0 ? (
+        <div aria-busy={carregando} className={`rounded-xl border border-neutral-200 bg-white p-8 text-center text-neutral-500 ${carregando ? "opacity-60" : ""}`}>
+          Nenhuma loja encontrada.
+        </div>
+      ) : (
+        <>
+          <div aria-busy={carregando} className={`space-y-3 transition-opacity xl:hidden ${carregando ? "opacity-60" : ""}`}>
+            {lojas.map((l) => (
+              <article key={l.id} className="rounded-xl border border-neutral-200 bg-white p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-semibold text-neutral-900">{l.nome}</h2>
+                    <p className="mt-1 break-words text-xs text-neutral-500">{l.enderecoComercial}</p>
+                  </div>
+                  {l.ativo ? <Badge tone="success">Ativa</Badge> : <Badge tone="danger">Suspensa</Badge>}
+                </div>
+                <dl className="mt-3 space-y-2 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <dt className="shrink-0 text-neutral-500">Proprietário</dt>
+                    <dd className="break-words text-right font-medium">{l.nomeProprietario}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="shrink-0 text-neutral-500">Categoria</dt>
+                    <dd className="text-right">{l.categoria}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="shrink-0 text-neutral-500">Produtos</dt>
+                    <dd className="text-right">{l.totalProdutos}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="shrink-0 text-neutral-500">Criação</dt>
+                    <dd className="text-right text-neutral-600">{formatDataHora(l.criadoEmUtc)}</dd>
+                  </div>
+                </dl>
+                {l.ativo ? (
+                  <Button size="sm" variant="danger" onClick={() => handleSuspender(l)} className="mt-4 w-full">Suspender loja</Button>
+                ) : (
+                  <Button size="sm" variant="success" onClick={() => handleReativar(l)} className="mt-4 w-full">Reativar loja</Button>
+                )}
+              </article>
+            ))}
+          </div>
+
+          <div aria-busy={carregando} className={`hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white transition-opacity xl:block ${carregando ? "opacity-60" : ""}`}>
+            <table className="w-full min-w-[900px] text-sm">
+              <thead>
+                <tr className="border-b border-neutral-200 text-left text-neutral-600">
+                  <th className="p-3">Loja</th>
+                  <th className="p-3">Proprietário</th>
+                  <th className="p-3">Categoria</th>
+                  <th className="p-3">Produtos</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3">Criação</th>
+                  <th className="p-3 text-right">Ações</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {lojas.map((l) => (
+                  <tr key={l.id} className="border-b border-neutral-100 transition-colors last:border-0 hover:bg-neutral-50">
+                    <td className="p-3">
+                      <div className="font-semibold">{l.nome}</div>
+                      <div className="text-xs text-neutral-500">{l.enderecoComercial} — {l.categoria}</div>
+                    </td>
+                    <td className="p-3">{l.nomeProprietario}</td>
+                    <td className="p-3">{l.categoria}</td>
+                    <td className="p-3">{l.totalProdutos}</td>
+                    <td className="p-3">
+                      {l.ativo ? <Badge tone="success">Ativa</Badge> : <Badge tone="danger">Suspensa</Badge>}
+                    </td>
+                    <td className="whitespace-nowrap p-3 text-neutral-600">{formatDataHora(l.criadoEmUtc)}</td>
+                    <td className="p-3">
+                      <div className="flex justify-end">
+                        {l.ativo ? (
+                          <Button size="sm" variant="danger" onClick={() => handleSuspender(l)}>Suspender</Button>
+                        ) : (
+                          <Button size="sm" variant="success" onClick={() => handleReativar(l)}>Reativar</Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       {lojas.length > 0 && (
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-neutral-600">Exibindo {lojas.length} de {total} lojas</p>
-          <div className="flex gap-2">
-            <Button size="sm" disabled={filtros.pagina === 1} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina - 1 })}>
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Button size="sm" disabled={filtros.pagina === 1 || carregando} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina - 1 })}>
               Anterior
             </Button>
-            <Button size="sm" disabled={lojas.length < filtros.tamanho} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina + 1 })}>
+            <Button size="sm" disabled={lojas.length < filtros.tamanho || carregando} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina + 1 })}>
               Próxima
             </Button>
           </div>
@@ -162,5 +212,3 @@ export default function AdminLojasPage() {
     </div>
   )
 }
-
-AdminLojasPage.propTypes = {}

@@ -1,5 +1,4 @@
 import { useState } from "react"
-import PropTypes from "prop-types"
 import { useUi } from "../../context/UiContext"
 import { adminService } from "../../services/admin.service"
 import { Button } from "../../components/ui/Button"
@@ -31,17 +30,17 @@ export default function AdminConfiguracoesPage() {
 
   return (
     <div className="max-w-2xl">
-      <div className="mb-6">
-        <h1 className="font-display text-2xl font-bold text-neutral-900">Configurações da Plataforma</h1>
-        <p className="text-neutral-600">Configure as regras gerais do marketplace Saboriza.</p>
+      <div className="mb-5 sm:mb-6">
+        <h1 className="font-display text-xl font-bold text-neutral-900 sm:text-2xl">Configurações da Plataforma</h1>
+        <p className="text-sm text-neutral-600 sm:text-base">Configure as regras gerais do marketplace Saboriza.</p>
       </div>
 
-      <div className="bg-white rounded-xl border border-neutral-200 p-6">
-        <h2 className="text-lg font-semibold mb-4">Taxa de Comissão</h2>
-        <p className="text-sm text-neutral-600 mb-4">
+      <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
+        <h2 className="mb-4 text-lg font-semibold">Taxa de Comissão</h2>
+        <p className="mb-4 text-sm text-neutral-600">
           Percentual cobrado sobre o valor bruto de cada pedido finalizado. O restante é repassado ao vendedor.
         </p>
-        <form onSubmit={handleSalvar} className="flex flex-col gap-4 max-w-xs">
+        <form onSubmit={handleSalvar} className="flex max-w-full flex-col gap-4 sm:max-w-xs">
           <Input
             label="Taxa de Comissão (%)"
             type="number"
@@ -55,31 +54,29 @@ export default function AdminConfiguracoesPage() {
           <p className="text-xs text-neutral-500">
             Exemplo: 8.5% significa que a plataforma retém 8,5% do valor de cada venda.
           </p>
-          <Button type="submit" loading={loading} variant="primary">
+          <Button type="submit" loading={loading} variant="primary" className="w-full sm:w-auto">
             Salvar Taxa
           </Button>
         </form>
       </div>
 
-      <div className="mt-6 bg-neutral-50 rounded-xl border border-neutral-200 p-6">
-        <h3 className="text-sm font-semibold text-neutral-900 mb-3">Informações da Plataforma</h3>
+      <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50 p-4 sm:mt-6 sm:p-6">
+        <h3 className="mb-3 text-sm font-semibold text-neutral-900">Informações da Plataforma</h3>
         <div className="space-y-2 text-sm text-neutral-600">
-          <div className="flex justify-between">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
             <span>Nome da Plataforma:</span>
-            <span className="font-medium">Saboriza Marketplace</span>
+            <span className="font-medium text-neutral-900">Saboriza Marketplace</span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
             <span>Versão:</span>
-            <span className="font-medium">1.0.0</span>
+            <span className="font-medium text-neutral-900">1.0.0</span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
             <span>Ambiente:</span>
-            <span className="font-medium">Produção</span>
+            <span className="font-medium text-neutral-900">Produção</span>
           </div>
         </div>
       </div>
     </div>
   )
 }
-
-AdminConfiguracoesPage.propTypes = {}

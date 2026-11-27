@@ -1,20 +1,18 @@
 import { useEffect, useState } from "react"
-import PropTypes from "prop-types"
 import { useUi } from "../../context/UiContext"
 import { notificacoesService } from "../../services/notificacoes.service"
 import { Button } from "../../components/ui/Button"
-import { Badge } from "../../components/ui/Badge"
 import { formatDataHora } from "../../lib/formatters"
 import { mensagemPorStatus } from "../../lib/apiErrors"
 
 const TIPO_OPCOES = [
-  { valor: 1, rotulo: "Solicitação de Loja", cor: "blue" },
-  { valor: 2, rotulo: "Novo Usuário", cor: "green" },
-  { valor: 3, rotulo: "Loja Aprovada", cor: "green" },
-  { valor: 4, rotulo: "Loja Recusada", cor: "red" },
-  { valor: 5, rotulo: "Loja Suspensa", cor: "orange" },
-  { valor: 6, rotulo: "Usuário Bloqueado", cor: "red" },
-  { valor: 7, rotulo: "Sistema", cor: "neutral" },
+  { valor: 1, rotulo: "Solicitação de Loja" },
+  { valor: 2, rotulo: "Novo Usuário" },
+  { valor: 3, rotulo: "Loja Aprovada" },
+  { valor: 4, rotulo: "Loja Recusada" },
+  { valor: 5, rotulo: "Loja Suspensa" },
+  { valor: 6, rotulo: "Usuário Bloqueado" },
+  { valor: 7, rotulo: "Sistema" },
 ]
 
 function tipoLabel(tipo) {
@@ -46,10 +44,14 @@ export default function AdminNotificacoesPage() {
   }
 
   async function marcarTodasLidas() {
-    await Promise.all(notificacoes.filter((n) => !n.lida).map((n) => notificacoesService.marcarLida(n.id)))
-    setNotificacoes(notificacoes.map((n) => ({ ...n, lida: true })))
-    setNaoLidas(0)
-    showToast("Todas as notificações foram marcadas como lidas.", "success")
+    try {
+      await Promise.all(notificacoes.filter((n) => !n.lida).map((n) => notificacoesService.marcarLida(n.id)))
+      setNotificacoes(notificacoes.map((n) => ({ ...n, lida: true })))
+      setNaoLidas(0)
+      showToast("Todas as notificações foram marcadas como lidas.", "success")
+    } catch (e) {
+      showToast(mensagemPorStatus(e, "Não foi possível marcar as notificações."), "danger")
+    }
   }
 
   async function marcarLida(id) {
@@ -63,28 +65,32 @@ export default function AdminNotificacoesPage() {
   useEffect(() => { carregar() }, [apenasNaoLidas])
 
   if (loading) return (
-    <div className="flex items-center justify-center h-[500px]">
+    <div className="flex min-h-[320px] items-center justify-center">
       <div className="h-8 w-48 rounded bg-neutral-200 animate-pulse" />
     </div>
   )
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-neutral-900">Central de Notificações</h1>
-          <p className="text-neutral-600">Acompanhe eventos administrativos da plataforma Saboriza.</p>
+          <h1 className="font-display text-xl font-bold text-neutral-900 sm:text-2xl">Central de Notificações</h1>
+          <p className="text-sm text-neutral-600 sm:text-base">Acompanhe eventos administrativos da plataforma Saboriza.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant={naoLidas > 0 ? "danger" : "ghost"} size="sm" onClick={marcarTodasLidas} disabled={naoLidas === 0}>
-            Marcar todas como lidas ({naoLidas})
-          </Button>
-        </div>
+        <Button
+          variant={naoLidas > 0 ? "danger" : "ghost"}
+          size="sm"
+          onClick={marcarTodasLidas}
+          disabled={naoLidas === 0}
+          className="w-full shrink-0 sm:w-auto"
+        >
+          Marcar todas como lidas ({naoLidas})
+        </Button>
       </div>
 
-      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
-        <div className="border-b border-neutral-200 p-3 flex items-center justify-between">
-          <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+        <div className="flex items-center justify-between border-b border-neutral-200 p-3">
+          <label className="flex cursor-pointer select-none items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={apenasNaoLidas}
@@ -103,23 +109,31 @@ export default function AdminNotificacoesPage() {
             notificacoes.map((n) => (
               <div
                 key={n.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => marcarLida(n.id)}
-                className={`p-4 hover:bg-neutral-50 transition-colors cursor-pointer border-b border-neutral-100 last:border-0 ${!n.lida ? "bg-blue-50" : "bg-white"}`}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); marcarLida(n.id) } }}
+                className={`cursor-pointer p-4 transition-colors hover:bg-neutral-50 ${!n.lida ? "bg-blue-50" : "bg-white"}`}
               >
-                <div className="flex items-center justify-between mb-1">
+                <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="text-xs font-semibold text-primary">{tipoLabel(n.tipo)}</span>
-                  <span className="text-xs text-neutral-400">{formatDataHora(n.criadoEmUtc)}</span>
-                  {!n.lida && <span className="h-2 w-2 rounded-full bg-danger" />}
+                  {!n.lida ? <span className="h-2 w-2 rounded-full bg-danger" aria-label="Não lida" /> : null}
+                  <span className="ml-auto text-xs text-neutral-400">{formatDataHora(n.criadoEmUtc)}</span>
                 </div>
-                <div className="flex items-center gap-2 mb-1">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-medium text-neutral-900">{n.titulo}</h3>
-                  {n.url && (
-                    <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); window.location.href = n.url }} className="text-primary text-xs font-semibold">
+                  {n.url ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={(e) => { e.stopPropagation(); window.location.href = n.url }}
+                      className="shrink-0 px-2 text-xs font-semibold text-primary"
+                    >
                       Ver detalhes
                     </Button>
-                  )}
+                  ) : null}
                 </div>
-                <p className="text-sm text-neutral-600 line-clamp-2">{n.mensagem}</p>
+                <p className="line-clamp-2 text-sm text-neutral-600">{n.mensagem}</p>
               </div>
             ))
           )}
@@ -128,11 +142,9 @@ export default function AdminNotificacoesPage() {
 
       {notificacoes.length > 0 && (
         <div className="mt-4 text-sm text-neutral-600">
-          {naoLidas > 0 ? `${naoLidas} notificação(s) não lida(s)` : "Todas as notificações estão lidas."}
+          {naoLidas === 1 ? "1 notificação não lida." : `${naoLidas} notificações não lidas.`}
         </div>
       )}
     </div>
   )
 }
-
-AdminNotificacoesPage.propTypes = {}

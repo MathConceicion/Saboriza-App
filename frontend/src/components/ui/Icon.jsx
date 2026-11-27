@@ -23,6 +23,32 @@ const paths = {
       <path d="M7 21v-6M12 21V6M17 21v-9" />
     </>
   ),
+  menu: (
+    <>
+      <path d="M4 6h16" />
+      <path d="M4 12h16" />
+      <path d="M4 18h16" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  trendingUp: (
+    <>
+      <path d="M3 17l6-6 4 4 8-9" />
+      <path d="M15 6h6v6" />
+    </>
+  ),
+  creditCard: (
+    <>
+      <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+      <path d="M2.5 10h19" />
+      <path d="M6 15h4" />
+    </>
+  ),
   camera: (
     <>
       <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
@@ -154,6 +180,6 @@ export function Icon({ name, className }) {
 }
 
 Icon.propTypes = {
-  name: PropTypes.oneOf(["trash", "store", "chart", "camera", "utensils", "star", "arrowLeft", "check", "mail", "lock", "eye", "eyeOff", "user", "id", "cart", "search", "logout", "x", "users", "shield", "bell", "settings", "clipboard"]).isRequired,
+  name: PropTypes.oneOf(["trash", "store", "chart", "menu", "clock", "trendingUp", "creditCard", "camera", "utensils", "star", "arrowLeft", "check", "mail", "lock", "eye", "eyeOff", "user", "id", "cart", "search", "logout", "x", "users", "shield", "bell", "settings", "clipboard"]).isRequired,
   className: PropTypes.string,
 }

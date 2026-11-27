@@ -23,16 +23,16 @@ public sealed class EstatisticasDashboardQueryHandler : IRequestHandler<Estatist
         var lojasSuspensas = await _db.Lojas.Where(l => !l.IsDeleted && !l.Ativo).CountAsync(ct);
         var totalProdutos = await _db.Produtos.Where(p => !p.IsDeleted).CountAsync(ct);
         var totalVendas = await _db.Pedidos.Where(p => p.Status == StatusPedido.Finalizado).CountAsync(ct);
-        var faturamentoGeral = await _db.Pedidos
+        var pedidosFaturados = await _db.Pedidos
             .Where(p => p.Status == StatusPedido.Finalizado && p.ValorLiquidoVendedor != null)
-            .Select(p => p.ValorBruto.Valor)
-            .SumAsync(ct);
+            .ToListAsync(ct);
+        var faturamentoGeral = pedidosFaturados.Sum(p => p.ValorBruto.Valor);
         var novosUsuarios30Dias = await _db.Usuarios.Where(u => !u.IsDeleted && !u.IsAnonimizado && u.CriadoEmUtc >= trintaDiasAtras).CountAsync(ct);
         var novasLojas30Dias = await _db.Vendedores.Where(v => v.CriadoEmUtc >= trintaDiasAtras).CountAsync(ct);
-        var vendas30Dias = await _db.Pedidos
+        var pedidos30Dias = await _db.Pedidos
             .Where(p => p.Status == StatusPedido.Finalizado && p.CriadoEmUtc >= trintaDiasAtras)
-            .Select(p => p.ValorBruto.Valor)
-            .SumAsync(ct);
+            .ToListAsync(ct);
+        var vendas30Dias = pedidos30Dias.Sum(p => p.ValorBruto.Valor);
 
         return new EstatisticasDashboardDto(
             totalUsuarios,

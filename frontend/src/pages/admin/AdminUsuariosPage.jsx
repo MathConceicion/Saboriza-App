@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import PropTypes from "prop-types"
 import { useUi } from "../../context/UiContext"
 import { usuariosAdminService } from "../../services/usuariosAdmin.service"
 import { Button } from "../../components/ui/Button"
@@ -10,7 +9,7 @@ import { formatDataHora } from "../../lib/formatters"
 import { mensagemPorStatus } from "../../lib/apiErrors"
 
 const PAPEL_OPCOES = [
-  { valor: "", rotulo: "Todos" },
+  { valor: "", rotulo: "Todos os papéis" },
   { valor: "1", rotulo: "Cliente" },
   { valor: "2", rotulo: "Vendedor" },
   { valor: "3", rotulo: "Admin" },
@@ -22,7 +21,12 @@ function badgeParaPapel(papel) {
     2: { tone: "info", rotulo: "Vendedor" },
     3: { tone: "danger", rotulo: "Admin" },
   }
-  return map[papel] || { tone: "neutral", rotulo: "—" }
+  const porNome = {
+    cliente: map[1],
+    vendedor: map[2],
+    admin: map[3],
+  }
+  return map[Number(papel)] ?? porNome[String(papel).toLowerCase()] ?? { tone: "neutral", rotulo: "—" }
 }
 
 export default function AdminUsuariosPage() {
@@ -93,105 +97,140 @@ export default function AdminUsuariosPage() {
   }
 
   if (loading) return (
-    <div className="flex items-center justify-center h-[500px]">
+    <div className="flex min-h-[320px] items-center justify-center">
       <div className="h-8 w-48 rounded bg-neutral-200 animate-pulse" />
     </div>
   )
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="mb-5 flex flex-col gap-4 sm:mb-6 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-neutral-900">Gerenciamento de Usuários</h1>
-          <p className="text-neutral-600">Bloqueie, desbloqueie e acompanhe todos os usuários da plataforma.</p>
+          <h1 className="font-display text-xl font-bold text-neutral-900 sm:text-2xl">Gerenciamento de Usuários</h1>
+          <p className="text-sm text-neutral-600 sm:text-base">Bloqueie, desbloqueie e acompanhe todos os usuários da plataforma.</p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <div className="flex-1 sm:w-64">
+        <div className="grid w-full grid-cols-1 gap-3 sm:flex xl:w-auto">
+          <div className="sm:flex-1 xl:w-56 xl:flex-none">
             <Input
               placeholder="Buscar por nome ou e-mail"
               value={filtros.busca}
               onChange={(e) => setFiltros({ ...filtros, busca: e.target.value, pagina: 1 })}
             />
           </div>
-          <div className="flex-1 sm:w-56">
-            <select
-              value={filtros.papel}
-              onChange={(e) => setFiltros({ ...filtros, papel: e.target.value, pagina: 1 })}
-              className="h-11 px-3 rounded-xl border border-neutral-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              {PAPEL_OPCOES.map((o) => (
-                <option key={o.valor} value={o.valor}>{o.rotulo}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex-1 sm:w-56">
-            <select
-              value={filtros.bloqueado === null ? "" : filtros.bloqueado ? "1" : "0"}
-              onChange={(e) => setFiltros({ ...filtros, bloqueado: e.target.value === "" ? null : e.target.value === "1", pagina: 1 })}
-              className="h-11 px-3 rounded-xl border border-neutral-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="">Todos</option>
-              <option value="1">Bloqueados</option>
-              <option value="0">Ativos</option>
-            </select>
-          </div>
+          <select
+            value={filtros.papel}
+            onChange={(e) => setFiltros({ ...filtros, papel: e.target.value, pagina: 1 })}
+            className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary sm:w-40"
+            aria-label="Filtrar por papel"
+          >
+            {PAPEL_OPCOES.map((o) => (
+              <option key={o.valor} value={o.valor}>{o.rotulo}</option>
+            ))}
+          </select>
+          <select
+            value={filtros.bloqueado === null ? "" : filtros.bloqueado ? "1" : "0"}
+            onChange={(e) => setFiltros({ ...filtros, bloqueado: e.target.value === "" ? null : e.target.value === "1", pagina: 1 })}
+            className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary sm:w-40"
+            aria-label="Filtrar por status"
+          >
+            <option value="">Todos os status</option>
+            <option value="1">Bloqueados</option>
+            <option value="0">Ativos</option>
+          </select>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-neutral-200 text-left text-neutral-600">
-              <th className="p-3">Usuário</th>
-              <th className="p-3">E-mail</th>
-              <th className="p-3">Papel</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Cadastro</th>
-              <th className="p-3 text-right">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {usuarios.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="p-6 text-center text-neutral-500">
-                  Nenhum usuário encontrado.
-                </td>
-              </tr>
-            ) : (
-              usuarios.map((u) => (
-                <tr key={u.id} className="border-b border-neutral-100 hover:bg-neutral-50 transition-colors">
-                  <td className="p-3">
-                    <div className="font-semibold">{u.nomeCompleto}</div>
-                    {u.cpf && <div className="text-xs text-neutral-500">CPF: {u.cpf}</div>}
-                  </td>
-                  <td className="p-3">{u.email}</td>
-                  <td className="p-3"><Badge tone={badgeParaPapel(parseInt(u.papel) || 1).tone}>{badgeParaPapel(parseInt(u.papel) || 1).rotulo}</Badge></td>
-                  <td className="p-3">
-                    {u.isBloqueado ? (
-                      <Badge tone="danger">Bloqueado</Badge>
-                    ) : (
-                      <Badge tone="success">Ativo</Badge>
-                    )}
-                  </td>
-                  <td className="p-3 text-neutral-600">{formatDataHora(u.criadoEmUtc)}</td>
-                  <td className="p-3 text-right">
-                    {u.isBloqueado ? (
-                      <Button size="sm" variant="success" onClick={() => handleDesbloquear(u)}>Desbloquear</Button>
-                    ) : (
-                      <Button size="sm" variant="danger" onClick={() => handleBloquear(u)}>Bloquear</Button>
-                    )}
-                  </td>
+      {usuarios.length === 0 ? (
+        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-neutral-500">
+          Nenhum usuário encontrado.
+        </div>
+      ) : (
+        <>
+          <div className="space-y-3 xl:hidden">
+            {usuarios.map((u) => {
+              const papel = badgeParaPapel(u.papel)
+              return (
+                <article key={u.id} className="rounded-xl border border-neutral-200 bg-white p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="font-semibold text-neutral-900">{u.nomeCompleto}</h2>
+                      {u.cpf ? <p className="mt-1 text-xs text-neutral-500">CPF: {u.cpf}</p> : null}
+                    </div>
+                    <Badge tone={papel.tone}>{papel.rotulo}</Badge>
+                  </div>
+                  <dl className="mt-3 space-y-2 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <dt className="shrink-0 text-neutral-500">E-mail</dt>
+                      <dd className="break-all text-right">{u.email}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="shrink-0 text-neutral-500">Status</dt>
+                      <dd>{u.isBloqueado ? <Badge tone="danger">Bloqueado</Badge> : <Badge tone="success">Ativo</Badge>}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="shrink-0 text-neutral-500">Cadastro</dt>
+                      <dd className="text-right text-neutral-600">{formatDataHora(u.criadoEmUtc)}</dd>
+                    </div>
+                  </dl>
+                  {u.isBloqueado ? (
+                    <Button size="sm" variant="success" onClick={() => handleDesbloquear(u)} className="mt-4 w-full">Desbloquear</Button>
+                  ) : (
+                    <Button size="sm" variant="danger" onClick={() => handleBloquear(u)} className="mt-4 w-full">Bloquear</Button>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white xl:block">
+            <table className="w-full min-w-[800px] text-sm">
+              <thead>
+                <tr className="border-b border-neutral-200 text-left text-neutral-600">
+                  <th className="p-3">Usuário</th>
+                  <th className="p-3">E-mail</th>
+                  <th className="p-3">Papel</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3">Cadastro</th>
+                  <th className="p-3 text-right">Ações</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {usuarios.map((u) => {
+                  const papel = badgeParaPapel(u.papel)
+                  return (
+                    <tr key={u.id} className="border-b border-neutral-100 transition-colors last:border-0 hover:bg-neutral-50">
+                      <td className="p-3">
+                        <div className="font-semibold">{u.nomeCompleto}</div>
+                        {u.cpf && <div className="text-xs text-neutral-500">CPF: {u.cpf}</div>}
+                      </td>
+                      <td className="p-3">{u.email}</td>
+                      <td className="p-3"><Badge tone={papel.tone}>{papel.rotulo}</Badge></td>
+                      <td className="p-3">
+                        {u.isBloqueado ? <Badge tone="danger">Bloqueado</Badge> : <Badge tone="success">Ativo</Badge>}
+                      </td>
+                      <td className="whitespace-nowrap p-3 text-neutral-600">{formatDataHora(u.criadoEmUtc)}</td>
+                      <td className="p-3">
+                        <div className="flex justify-end">
+                          {u.isBloqueado ? (
+                            <Button size="sm" variant="success" onClick={() => handleDesbloquear(u)}>Desbloquear</Button>
+                          ) : (
+                            <Button size="sm" variant="danger" onClick={() => handleBloquear(u)}>Bloquear</Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       {usuarios.length > 0 && (
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-neutral-600">Exibindo {usuarios.length} de {total} usuários</p>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             <Button size="sm" disabled={filtros.pagina === 1} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina - 1 })}>
               Anterior
             </Button>
@@ -207,7 +246,7 @@ export default function AdminUsuariosPage() {
           <>
             <p className="mb-4">Tem certeza que deseja bloquear o usuário <strong>{selecionado?.nomeCompleto}</strong>?</p>
             <Input label="Motivo do bloqueio" value={motivoBloqueio} onChange={(e) => setMotivoBloqueio(e.target.value)} required />
-            <div className="flex gap-2 mt-4">
+            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="ghost" onClick={() => setModalAberta(false)}>Cancelar</Button>
               <Button variant="danger" disabled={!motivoBloqueio.trim()} onClick={executarAcao}>Confirmar Bloqueio</Button>
             </div>
@@ -216,7 +255,7 @@ export default function AdminUsuariosPage() {
         {acaoModal === "desbloquear" && (
           <>
             <p className="mb-4">Tem certeza que deseja desbloquear o usuário <strong>{selecionado?.nomeCompleto}</strong>?</p>
-            <div className="flex gap-2 mt-4">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="ghost" onClick={() => setModalAberta(false)}>Cancelar</Button>
               <Button variant="success" onClick={executarAcao}>Confirmar Desbloqueio</Button>
             </div>
@@ -226,5 +265,3 @@ export default function AdminUsuariosPage() {
     </div>
   )
 }
-
-AdminUsuariosPage.propTypes = {}
