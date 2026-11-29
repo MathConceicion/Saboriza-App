@@ -2,6 +2,7 @@ namespace GastronomiaMarketplace.Application.Pedidos.Commands.CancelarPedido;
 
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using GastronomiaMarketplace.Application.Common.Exceptions;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Common.Models;
 using GastronomiaMarketplace.Domain.Enums;
@@ -64,7 +65,7 @@ public sealed class CancelarPedidoCommandHandler : IRequestHandler<CancelarPedid
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Result.Failure("Conflito ao cancelar o pedido. Recarregue e tente novamente.");
+            throw new ConflitoException("Conflito ao cancelar o pedido. Recarregue e tente novamente.");
         }
 
         return Result.Success();

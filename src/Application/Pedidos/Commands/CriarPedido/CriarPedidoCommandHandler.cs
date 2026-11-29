@@ -16,10 +16,15 @@ public sealed class CriarPedidoCommandHandler : IRequestHandler<CriarPedidoComma
     {
         var loja = await _db.Lojas.FirstOrDefaultAsync(l => l.Id == request.LojaId, ct);
         if (loja is null) return Result<Guid>.Failure("Loja não encontrada.");
+        if (!loja.Ativo || !loja.Aprovado) return Result<Guid>.Failure("Loja não disponível.");
         var cliente = await _db.Usuarios.FirstOrDefaultAsync(u => u.Id == request.ClienteId, ct);
         if (cliente is null) return Result<Guid>.Failure("Cliente não encontrado.");
         var produtoIds = request.Itens.Select(i => i.ProdutoId).ToList();
-        var produtos = await _db.Produtos.Where(p => produtoIds.Contains(p.Id)).ToListAsync(ct);
+        var produtos = await _db.Produtos
+            .Where(p => produtoIds.Contains(p.Id) && p.LojaId == request.LojaId)
+            .ToListAsync(ct);
+        if (produtos.Count != produtoIds.Distinct().Count())
+            return Result<Guid>.Failure("Produto não encontrado nesta loja.");
         var itensPedido = new List<ItemPedido>();
         foreach (var dto in request.Itens)
         {
