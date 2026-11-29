@@ -9,9 +9,11 @@ COPY src/Domain/GastronomiaMarketplace.Domain.csproj src/Domain/
 COPY src/Application/GastronomiaMarketplace.Application.csproj src/Application/
 COPY src/Infrastructure/GastronomiaMarketplace.Infrastructure.csproj src/Infrastructure/
 COPY src/WebAPI/GastronomiaMarketplace.WebAPI.csproj src/WebAPI/
+COPY tests/GastronomiaMarketplace.Tests/GastronomiaMarketplace.Tests.csproj tests/GastronomiaMarketplace.Tests/
 RUN dotnet restore
 
 COPY src/ src/
+COPY tests/ tests/
 RUN dotnet publish src/WebAPI/GastronomiaMarketplace.WebAPI.csproj -c Release -o /app/publish /p:UseAppHost=false
 
 FROM base AS final
