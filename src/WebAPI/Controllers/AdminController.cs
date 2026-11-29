@@ -121,10 +121,7 @@ public sealed class AdminController : ControllerBase
         var loja = new Domain.Entities.Loja(vendedor.Id, vendedor.NomeLoja, vendedor.CategoriaLojaId, vendedor.EnderecoComercial, vendedor.Cep, point, vendedor.FotoUrl);
         loja.Aprovar();
         if (!string.IsNullOrWhiteSpace(vendedor.HorarioFuncionamentoJson))
-        {
-            var horario = Domain.ValueObjects.HorarioFuncionamento.FromJson(vendedor.HorarioFuncionamentoJson);
-            if (horario is not null) loja.DefinirHorarioFuncionamento(horario.Abertura.ToString("HH:mm"), horario.Fechamento.ToString("HH:mm"));
-        }
+            loja.DefinirHorarioFuncionamentoJson(vendedor.HorarioFuncionamentoJson);
         _db.Lojas.Add(loja);
         await _db.SaveChangesAsync(ct);
         return Ok(new { vendedorId = vendedor.Id, lojaId = loja.Id, status = "Aprovado" });

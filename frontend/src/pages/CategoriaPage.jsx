@@ -64,6 +64,7 @@ export default function CategoriaPage() {
               abertoAgora={l.abertoAgora}
               horarioAbertura={l.horarioAbertura}
               horarioFechamento={l.horarioFechamento}
+              horariosSemanais={l.horariosSemanais}
               onSelect={() => navigate(`/loja/${l.lojaId}`)}
             />
           ))}

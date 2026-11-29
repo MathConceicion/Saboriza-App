@@ -13,6 +13,7 @@ import { Button } from "../components/ui/Button"
 import { BackButton } from "../components/ui/BackButton"
 import { imagemFallback } from "../lib/imagens"
 import { formatPreco } from "../lib/formatters"
+import { formatarHorariosSemanais } from "../lib/horarios"
 import { mensagemPorStatus } from "../lib/apiErrors"
 
 export default function LojaPage() {
@@ -76,6 +77,8 @@ export default function LojaPage() {
     showToast("Carrinho trocado para esta loja", "success")
   }
 
+  const resumoSemanal = formatarHorariosSemanais(loja?.horariosSemanais)
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <BackButton onClick={() => navigate("/buscar")} />
@@ -86,7 +89,7 @@ export default function LojaPage() {
       </div>
       <p className="text-sm text-neutral-600 mb-6">
         {loja ? `${loja.categoria} • ${loja.endereco}` : `Loja ${String(lojaId).slice(0, 8)}`}
-        {loja?.horarioAbertura && loja?.horarioFechamento ? ` • ${loja.horarioAbertura} às ${loja.horarioFechamento}` : null}
+        {resumoSemanal ? ` • ${resumoSemanal}` : loja?.horarioAbertura && loja?.horarioFechamento ? ` • ${loja.horarioAbertura} às ${loja.horarioFechamento}` : null}
       </p>
       {loading ? <Skeleton variant="card" /> : null}
       {!loading && erro ? (
@@ -105,7 +108,7 @@ export default function LojaPage() {
           </div>
           <div className="hidden lg:block">
             <div className="sticky top-20">
-              <CartSidebar onFinalizar={() => navigate("/checkout")} />
+              <CartSidebar lojaFechada={loja?.abertoAgora === false} onFinalizar={() => navigate("/checkout")} />
             </div>
           </div>
         </div>
@@ -116,7 +119,7 @@ export default function LojaPage() {
         </div>
       ) : null}
       <Sheet open={carrinhoAberto} onClose={() => setCarrinhoAberto(false)} side="bottom" title="Meu carrinho">
-        <CartSidebar onFinalizar={() => { setCarrinhoAberto(false); navigate("/checkout") }} />
+        <CartSidebar lojaFechada={loja?.abertoAgora === false} onFinalizar={() => { setCarrinhoAberto(false); navigate("/checkout") }} />
       </Sheet>
       <Modal open={Boolean(conflito)} onClose={() => setConflito(null)} title="Trocar de loja?">
         <p className="text-sm text-neutral-600">Seu carrinho tem itens de outra loja. Confirmar esvazia o carrinho e adiciona {conflito?.nome}.</p>

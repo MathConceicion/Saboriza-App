@@ -6,8 +6,10 @@ import { Button } from "../components/ui/Button"
 import { Input } from "../components/ui/Input"
 import { ImagemUpload } from "../components/product/ImagemUpload"
 import { Skeleton } from "../components/ui/Skeleton"
+import { HorariosSemanaisEditor } from "../components/store/HorariosSemanaisEditor"
 import { parseValidationErrors, getFieldError, validarNome } from "../lib/validators"
 import { mensagemPorStatus } from "../lib/apiErrors"
+import { deHorariosSemanais, horariosDeLegacy, serializarHorarios, validarHorariosSemanais } from "../lib/horarios"
 
 export default function ConfiguracoesPage() {
   const { showToast } = useUi()
@@ -15,6 +17,8 @@ export default function ConfiguracoesPage() {
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState(null)
   const [errors, setErrors] = useState(null)
+  const [errosHorarios, setErrosHorarios] = useState({})
+  const [dias, setDias] = useState([])
   const [salvando, setSalvando] = useState(false)
   const [fotoArquivo, setFotoArquivo] = useState(null)
   const [fotoKey, setFotoKey] = useState(0)
@@ -24,7 +28,14 @@ export default function ConfiguracoesPage() {
     setErro(null)
     vendedorService
       .obterLoja()
-      .then((r) => setLoja(r))
+      .then((r) => {
+        setLoja(r)
+        const semanais = Array.isArray(r.horariosSemanais) && r.horariosSemanais.length > 0
+          ? deHorariosSemanais(r.horariosSemanais)
+          : horariosDeLegacy(r.horarioAbertura, r.horarioFechamento)
+        setDias(semanais)
+        setErrosHorarios({})
+      })
       .catch((e) => {
         setLoja(null)
         setErro(mensagemPorStatus(e, "Não foi possível carregar os dados da loja."))
@@ -39,20 +50,20 @@ export default function ConfiguracoesPage() {
   async function handleSubmit(event) {
     event.preventDefault()
     setErrors(null)
+    setErrosHorarios({})
     const form = new FormData(event.currentTarget)
     const payload = {
       nome: String(form.get("nome") ?? "").trim(),
       descricao: String(form.get("descricao") ?? "").trim() || null,
       fotoUrl: loja?.fotoUrl ?? null,
-      horarioAbertura: String(form.get("horarioAbertura") ?? "").trim() || null,
-      horarioFechamento: String(form.get("horarioFechamento") ?? "").trim() || null,
     }
     if (!validarNome(payload.nome)) {
       setErrors({ Nome: ["Nome da loja precisa de 3 a 150 caracteres."] })
       return
     }
-    if (Boolean(payload.horarioAbertura) !== Boolean(payload.horarioFechamento)) {
-      setErrors({ HorarioAbertura: ["Informe abertura e fechamento juntos."] })
+    const validacaoHorarios = validarHorariosSemanais(dias)
+    if (Object.keys(validacaoHorarios).length > 0) {
+      setErrosHorarios(validacaoHorarios)
       return
     }
     setSalvando(true)
@@ -62,14 +73,17 @@ export default function ConfiguracoesPage() {
         payload.fotoUrl = up.imagemUrl
       }
       await vendedorService.atualizarLoja(payload)
+      await vendedorService.definirHorarios(loja.lojaId, serializarHorarios(dias))
       setFotoArquivo(null)
       setFotoKey((k) => k + 1)
-      showToast("Loja atualizada", "success")
+      showToast("Loja e horários atualizados", "success")
       carregar()
     } catch (err) {
       const ve = parseValidationErrors(err)
       if (ve) {
         setErrors(ve)
+        const erroHorario = getFieldError(ve, "HorariosJson")
+        if (erroHorario) setErrosHorarios({ _global: erroHorario })
         return
       }
       showToast(mensagemPorStatus(err, "Não foi possível salvar."), "danger")
@@ -95,10 +109,7 @@ export default function ConfiguracoesPage() {
       <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded-xl border border-neutral-200">
         <Input name="nome" label="Nome da loja" required defaultValue={loja.nome} error={getFieldError(errors, "Nome")} />
         <Input name="descricao" label="Descrição" defaultValue={loja.descricao ?? ""} error={getFieldError(errors, "Descricao")} />
-        <div className="grid grid-cols-2 gap-3">
-          <Input name="horarioAbertura" label="Abre às" type="time" defaultValue={loja.horarioAbertura ?? ""} error={getFieldError(errors, "HorarioAbertura")} />
-          <Input name="horarioFechamento" label="Fecha às" type="time" defaultValue={loja.horarioFechamento ?? ""} error={getFieldError(errors, "HorarioFechamento")} />
-        </div>
+        <HorariosSemanaisEditor dias={dias} onChange={setDias} erros={errosHorarios} />
         <ImagemUpload key={`${loja.lojaId}-${fotoKey}`} rotulo="Foto da loja" imagemAtual={loja.fotoUrl} onArquivo={setFotoArquivo} error={getFieldError(errors, "FotoUrl")} />
         <Button type="submit" loading={salvando} fullWidth>Salvar alterações</Button>
       </form>

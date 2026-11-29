@@ -170,6 +170,7 @@ export default function BuscarPage() {
                   abertoAgora={l.abertoAgora}
                   horarioAbertura={l.horarioAbertura}
                   horarioFechamento={l.horarioFechamento}
+                  horariosSemanais={l.horariosSemanais}
                   onSelect={() => navigate(`/loja/${l.lojaId}`)}
                 />
               ))}

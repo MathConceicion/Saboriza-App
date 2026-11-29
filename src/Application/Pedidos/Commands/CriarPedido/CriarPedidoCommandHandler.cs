@@ -2,6 +2,7 @@ namespace GastronomiaMarketplace.Application.Pedidos.Commands.CriarPedido;
 
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using GastronomiaMarketplace.Application.Common.Helpers;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Common.Models;
 using GastronomiaMarketplace.Domain.Entities;
@@ -9,14 +10,21 @@ using GastronomiaMarketplace.Domain.Entities;
 public sealed class CriarPedidoCommandHandler : IRequestHandler<CriarPedidoCommand, Result<Guid>>
 {
     private readonly IAppDbContext _db;
+    private readonly IClock _clock;
 
-    public CriarPedidoCommandHandler(IAppDbContext db) => _db = db;
+    public CriarPedidoCommandHandler(IAppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
 
     public async Task<Result<Guid>> Handle(CriarPedidoCommand request, CancellationToken ct)
     {
         var loja = await _db.Lojas.FirstOrDefaultAsync(l => l.Id == request.LojaId, ct);
         if (loja is null) return Result<Guid>.Failure("Loja não encontrada.");
         if (!loja.Ativo || !loja.Aprovado) return Result<Guid>.Failure("Loja não disponível.");
+        var abertoAgora = HorarioHelper.AbertoAgora(loja.HorarioFuncionamentoJson, _clock.UtcNow);
+        if (abertoAgora == false) return Result<Guid>.Failure("Loja fechada no momento. Confira os horários de funcionamento e tente novamente mais tarde.");
         var cliente = await _db.Usuarios.FirstOrDefaultAsync(u => u.Id == request.ClienteId, ct);
         if (cliente is null) return Result<Guid>.Failure("Cliente não encontrado.");
         var produtoIds = request.Itens.Select(i => i.ProdutoId).ToList();

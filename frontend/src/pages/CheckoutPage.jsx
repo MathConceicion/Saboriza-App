@@ -18,6 +18,7 @@ import { QuantityStepper } from "../components/cart/QuantityStepper"
 import { imagemFallback } from "../lib/imagens"
 import { buscarCepDemo, normalizarCep } from "../lib/ceps"
 import { formatPreco } from "../lib/formatters"
+import { formatarHorariosSemanais } from "../lib/horarios"
 import { mensagemPorStatus } from "../lib/apiErrors"
 
 const METODOS_PAGAMENTO = [
@@ -47,6 +48,8 @@ export default function CheckoutPage() {
   const [modalAberto, setModalAberto] = useState(false)
   const [metodoModalAberto, setMetodoModalAberto] = useState(false)
   const [metodo, setMetodo] = useState("pix")
+  const lojaFechada = loja?.abertoAgora === false
+  const resumoHorarios = formatarHorariosSemanais(loja?.horariosSemanais)
 
   useEffect(() => {
     if (!lojaId) return
@@ -104,6 +107,12 @@ export default function CheckoutPage() {
 
   async function handleCriarPedido() {
     setErro(null)
+    if (lojaFechada) {
+      const msg = "Loja fechada no momento. Confira os horários de funcionamento."
+      setErro(msg)
+      showToast(msg, "warning")
+      return
+    }
     setCriando(true)
     try {
       const res = await pedidosService.criar({
@@ -190,6 +199,12 @@ export default function CheckoutPage() {
           {erro ? (
             <div className="rounded-lg border border-danger bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
               {erro}
+            </div>
+          ) : null}
+          {lojaFechada ? (
+            <div className="rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-2 text-sm text-neutral-900" role="alert">
+              <p className="font-semibold text-danger">Esta loja está fechada no momento.</p>
+              <p className="mt-1 text-neutral-600">{resumoHorarios ? `Horários: ${resumoHorarios}` : "Consulte os horários da loja e tente novamente mais tarde."}</p>
             </div>
           ) : null}
 
@@ -335,8 +350,8 @@ export default function CheckoutPage() {
               Continuar pagamento
             </Button>
           ) : (
-            <Button fullWidth size="lg" loading={criando} onClick={handleCriarPedido}>
-              Fazer pedido
+            <Button fullWidth size="lg" loading={criando} disabled={lojaFechada} onClick={handleCriarPedido}>
+              {lojaFechada ? "Loja fechada" : "Fazer pedido"}
             </Button>
           )}
         </div>

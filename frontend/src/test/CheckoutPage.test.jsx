@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   limpar: vi.fn(),
   showToast: vi.fn(),
   navigate: vi.fn(),
+  criarPedido: vi.fn(),
+  simularPix: vi.fn(),
+  obterLoja: vi.fn(),
 }))
 
 vi.mock("../context/CartContext", () => ({
@@ -38,10 +41,12 @@ vi.mock("../context/AddressContext", () => ({
 
 vi.mock("../context/UiContext", () => ({ useUi: () => ({ showToast: mocks.showToast }) }))
 
-vi.mock("../services/pedidos.service", () => ({ pedidosService: { criar: vi.fn(), simularPix: vi.fn() } }))
+vi.mock("../services/pedidos.service", () => ({
+  pedidosService: { criar: mocks.criarPedido, simularPix: mocks.simularPix },
+}))
 
 vi.mock("../services/lojas.service", () => ({
-  lojasService: { obter: vi.fn(() => Promise.resolve({ nome: "Pizzaria Teste" })) },
+  lojasService: { obter: mocks.obterLoja },
 }))
 
 vi.mock("../services/cep.service", () => ({
@@ -62,6 +67,7 @@ vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate }))
 describe("CheckoutPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.obterLoja.mockResolvedValue({ nome: "Pizzaria Teste" })
   })
 
   it("mantém CEP, número e rua e propaga a edição do número", () => {
@@ -76,5 +82,22 @@ describe("CheckoutPage", () => {
     fireEvent.change(numero, { target: { value: "456" } })
 
     expect(mocks.definirNumero).toHaveBeenCalledWith("456")
+  })
+
+  it("bloqueia o pedido quando a loja está fechada", async () => {
+    mocks.obterLoja.mockResolvedValue({
+      nome: "Pizzaria Teste",
+      abertoAgora: false,
+      horariosSemanais: [{ dia: 1, abertura: "09:00", fechamento: "18:00", ativo: true }],
+    })
+
+    render(<CheckoutPage />)
+
+    const botao = await screen.findByRole("button", { name: "Loja fechada" })
+    expect(botao).toBeDisabled()
+    fireEvent.click(botao)
+
+    expect(screen.getByText(/está fechada no momento/)).toBeTruthy()
+    expect(mocks.criarPedido).not.toHaveBeenCalled()
   })
 })

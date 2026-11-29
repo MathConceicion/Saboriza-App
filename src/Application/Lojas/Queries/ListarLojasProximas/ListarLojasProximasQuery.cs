@@ -2,6 +2,7 @@ namespace GastronomiaMarketplace.Application.Lojas.Queries.ListarLojasProximas;
 
 using MediatR;
 using GastronomiaMarketplace.Application.Common.Models;
+using GastronomiaMarketplace.Domain.ValueObjects;
 
 public sealed record ListarLojasProximasQuery(
     double Latitude,
@@ -24,5 +25,6 @@ public sealed record LojaProximaDto(
     string? FotoUrl = null,
     string? Descricao = null,
     string? HorarioAbertura = null,
-    string? HorarioFechamento = null
+    string? HorarioFechamento = null,
+    IReadOnlyList<HorarioDiaSemanal>? HorariosSemanais = null
 );
