@@ -1,17 +1,22 @@
 import PropTypes from "prop-types"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useCart } from "../context/CartContext"
 import { useAddress } from "../context/AddressContext"
 import { useUi } from "../context/UiContext"
 import { pedidosService } from "../services/pedidos.service"
+import { lojasService } from "../services/lojas.service"
+import { cepService } from "../services/cep.service"
+import { useDebouncedValue } from "../hooks/useDebouncedValue"
 import { Button } from "../components/ui/Button"
+import { Input } from "../components/ui/Input"
 import { EmptyState } from "../components/ui/EmptyState"
-import { BackButton } from "../components/ui/BackButton"
 import { Badge } from "../components/ui/Badge"
 import { Modal } from "../components/ui/Modal"
 import { Icon } from "../components/ui/Icon"
 import { QuantityStepper } from "../components/cart/QuantityStepper"
+import { imagemFallback } from "../lib/imagens"
+import { buscarCepDemo, normalizarCep } from "../lib/ceps"
 import { formatPreco } from "../lib/formatters"
 import { mensagemPorStatus } from "../lib/apiErrors"
 
@@ -19,28 +24,92 @@ const METODOS_PAGAMENTO = [
   { id: "pix", nome: "PIX", descricao: "Aprovação imediata", disponivel: true },
   { id: "credito", nome: "Cartão de crédito", descricao: "Em breve", disponivel: false },
   { id: "debito", nome: "Cartão de débito", descricao: "Em breve", disponivel: false },
-  { id: "dinheiro", nome: "Dinheiro", descricao: "Em breve", disponivel: false },
-  { id: "vale", nome: "Vale-refeição", descricao: "Em breve", disponivel: false },
 ]
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
   const { lojaId, itens, total, remover, alterarQuantidade, limpar } = useCart()
-  const { endereco, cep } = useAddress()
+  const { endereco, logradouro, numero, cep, latitude, longitude, definirEndereco, definirNumero } = useAddress()
   const { showToast } = useUi()
+  const [cepInput, setCepInput] = useState(cep ?? "")
+  const [enderecoInput, setEnderecoInput] = useState(logradouro ?? endereco ?? "")
+  const [numeroInput, setNumeroInput] = useState(numero ?? "")
+  const numeroRef = useRef(numero ?? "")
+  const [carregandoCep, setCarregandoCep] = useState(false)
+  const [erroCep, setErroCep] = useState(null)
+  const cepDebounced = useDebouncedValue(cepInput, 400)
+  const [loja, setLoja] = useState(null)
   const [criando, setCriando] = useState(false)
   const [gerandoPix, setGerandoPix] = useState(false)
   const [erro, setErro] = useState(null)
   const [pedidoId, setPedidoId] = useState(null)
   const [pix, setPix] = useState(null)
   const [modalAberto, setModalAberto] = useState(false)
+  const [metodoModalAberto, setMetodoModalAberto] = useState(false)
   const [metodo, setMetodo] = useState("pix")
+
+  useEffect(() => {
+    if (!lojaId) return
+    lojasService
+      .obter(lojaId)
+      .then((r) => setLoja(r))
+      .catch(() => setLoja(null))
+  }, [lojaId])
+
+  useEffect(() => {
+    const digitos = (cepDebounced ?? "").replace(/\D/g, "")
+    if (digitos.length !== 8) return undefined
+    let ativo = true
+    cepService
+      .consultar(digitos)
+      .then((dados) => {
+        if (!ativo) return
+        setEnderecoInput(dados.endereco)
+        definirEndereco(dados.cep, dados.endereco, dados.latitude, dados.longitude, numeroRef.current)
+      })
+      .catch(() => {
+        if (!ativo) return
+        const demo = buscarCepDemo(digitos)
+        if (demo) {
+          setEnderecoInput(demo.endereco)
+          definirEndereco(demo.cep, demo.endereco, demo.latitude, demo.longitude, numeroRef.current)
+        } else {
+          setErroCep("CEP não encontrado. Informe o endereço manualmente.")
+        }
+      })
+      .finally(() => { if (ativo) setCarregandoCep(false) })
+    return () => { ativo = false }
+  }, [cepDebounced, definirEndereco])
+
+  function handleCepChange(event) {
+    const digitos = event.target.value.replace(/\D/g, "").slice(0, 8)
+    const formatado = digitos.length > 5 ? `${digitos.slice(0, 5)}-${digitos.slice(5)}` : digitos
+    setCepInput(formatado)
+    setCarregandoCep(digitos.length === 8)
+    setErroCep(null)
+  }
+
+  function handleEnderecoChange(event) {
+    const valor = event.target.value
+    setEnderecoInput(valor)
+    definirEndereco(normalizarCep(cepInput), valor, latitude, longitude, numeroRef.current)
+  }
+
+  function handleNumeroChange(event) {
+    const valor = event.target.value.replace(/\D/g, "").slice(0, 10)
+    numeroRef.current = valor
+    setNumeroInput(valor)
+    definirNumero(valor)
+  }
 
   async function handleCriarPedido() {
     setErro(null)
     setCriando(true)
     try {
-      const res = await pedidosService.criar({ lojaId, itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })) })
+      const res = await pedidosService.criar({
+        lojaId,
+        itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })),
+      })
       setPedidoId(res.pedidoId ?? res.id)
       setModalAberto(true)
       showToast("Pedido criado", "success")
@@ -69,6 +138,14 @@ export default function CheckoutPage() {
     }
   }
 
+  function handleLimpar() {
+    limpar()
+    setPedidoId(null)
+    setPix(null)
+    showToast("Sacola esvaziada.", "success")
+    navigate("/buscar")
+  }
+
   function handleConcluir() {
     limpar()
     navigate("/meus-pedidos")
@@ -76,61 +153,199 @@ export default function CheckoutPage() {
 
   if (itens.length === 0 && !pedidoId) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-8">
-        <EmptyState titulo="Carrinho vazio" descricao="Adicione itens de uma loja para finalizar a compra." actionLabel="Ver marketplace" onAction={() => navigate("/buscar")} />
+      <div className="mx-auto min-h-screen max-w-md bg-white px-4 py-10">
+        <EmptyState
+          titulo="Sua sacola está vazia"
+          descricao="Adicione itens de uma loja para finalizar o pedido."
+          actionLabel="Ver lojas"
+          onAction={() => navigate("/buscar")}
+        />
       </div>
     )
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      <BackButton onClick={() => navigate(-1)} />
-      <h1 className="text-2xl font-bold mb-2">Finalizar compra</h1>
-      <EtapasCompra etapa={pedidoId ? 2 : 1} />
-      {erro ? <p className="bg-danger/10 text-danger border border-danger rounded-lg p-3 text-sm mb-4">{erro}</p> : null}
-      <div className="bg-white rounded-2xl border border-neutral-200 shadow-card p-5 mb-4">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-lg">Sua sacola</h2>
-          <Badge tone="neutral">{itens.length} {itens.length === 1 ? "item" : "itens"}</Badge>
-        </div>
-        <div className="flex flex-col divide-y divide-neutral-100">
-          {itens.map((i) => (
-            <div key={i.produtoId} className="flex items-center gap-3 py-3">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold truncate">{i.nome}</p>
-                <p className="text-xs text-neutral-600">{formatPreco(i.preco)} cada</p>
-              </div>
-              {!pedidoId ? (
-                <QuantityStepper quantidade={i.quantidade} onAlterar={(q) => alterarQuantidade(i.produtoId, q)} />
-              ) : (
-                <span className="text-sm font-semibold text-neutral-600">x{i.quantidade}</span>
-              )}
-              <span className="text-sm font-bold text-primary w-20 text-right">{formatPreco(i.preco * i.quantidade)}</span>
-              {!pedidoId ? (
-                <button onClick={() => remover(i.produtoId)} aria-label={`Tirar ${i.nome} do carrinho`} className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-400 hover:text-danger hover:bg-danger/10 transition-colors">
-                  <Icon name="x" className="h-4 w-4" />
-                </button>
-              ) : null}
+    <div className="min-h-screen bg-white">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-white">
+        <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-neutral-200 bg-white px-4">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label="Voltar"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-primary hover:bg-primary/10"
+          >
+            <Icon name="arrowLeft" className="h-5 w-5" />
+          </button>
+          <span className="font-display text-xs font-bold uppercase tracking-widest text-neutral-900">Finalizar pedido</span>
+          <button
+            type="button"
+            onClick={handleLimpar}
+            className="text-sm font-semibold text-primary hover:text-primary-dark"
+          >
+            Limpar
+          </button>
+        </header>
+
+        <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-2">
+          {erro ? (
+            <div className="rounded-lg border border-danger bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+              {erro}
             </div>
-          ))}
-        </div>
-        <div className="flex items-center justify-between font-bold text-lg mt-2 pt-4 border-t border-neutral-200">
-          <span>Total</span>
-          <span className="text-primary">{formatPreco(total)}</span>
+          ) : null}
+
+          <section className="border-b border-neutral-200 py-3">
+            <div className="flex items-center gap-3">
+              <img
+                src={loja?.fotoUrl || imagemFallback}
+                alt=""
+                className="h-10 w-10 shrink-0 rounded-full border-2 border-secondary object-cover"
+              />
+              <p className="min-w-0 flex-1 truncate text-base font-semibold text-neutral-900">{loja?.nome ?? "Sua loja"}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/loja/${lojaId}`)}
+              className="mt-1 text-sm font-semibold text-primary hover:underline"
+            >
+              Adicionar mais itens
+            </button>
+          </section>
+
+          <section className="border-b border-neutral-200 py-3">
+            <h2 className="mb-2 text-base font-bold text-neutral-900">Endereço de entrega</h2>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="col-span-2">
+                <Input
+                  id="checkout-cep"
+                  label="CEP"
+                  value={cepInput}
+                  onChange={handleCepChange}
+                  placeholder="00000-000"
+                  inputMode="numeric"
+                  maxLength={9}
+                  error={erroCep}
+                />
+              </div>
+              <Input
+                id="checkout-numero"
+                label="Número"
+                value={numeroInput}
+                onChange={handleNumeroChange}
+                placeholder="123"
+                inputMode="numeric"
+                maxLength={10}
+              />
+              <div className="col-span-3">
+                <Input
+                  id="checkout-endereco"
+                  label="Endereço"
+                  value={enderecoInput}
+                  onChange={handleEnderecoChange}
+                  placeholder="Rua e complemento"
+                />
+              </div>
+            </div>
+            {carregandoCep ? (
+              <p className="mt-1 text-xs text-neutral-600" role="status">Buscando endereço…</p>
+            ) : null}
+          </section>
+
+          <section className="border-b border-neutral-200 py-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-base font-bold text-neutral-900">Sua sacola</h2>
+              <span className="text-xs text-neutral-600">{itens.length} {itens.length === 1 ? "item" : "itens"}</span>
+            </div>
+            <div className="flex max-h-32 flex-col divide-y divide-neutral-100 overflow-y-auto">
+              {itens.map((i) => (
+                <div key={i.produtoId} className="py-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-neutral-900">{i.nome}</p>
+                      <p className="text-xs text-neutral-600">{formatPreco(i.preco)} cada</p>
+                    </div>
+                    <span className="shrink-0 whitespace-nowrap text-sm font-bold text-primary">
+                      {formatPreco(i.preco * i.quantidade)}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between">
+                    {pedidoId ? (
+                      <span className="text-sm font-semibold text-neutral-600">x{i.quantidade}</span>
+                    ) : (
+                      <QuantityStepper quantidade={i.quantidade} onAlterar={(q) => alterarQuantidade(i.produtoId, q)} />
+                    )}
+                    {pedidoId ? null : (
+                      <button
+                        type="button"
+                        onClick={() => remover(i.produtoId)}
+                        aria-label={`Remover ${i.nome}`}
+                        className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-neutral-500 hover:bg-danger/10 hover:text-danger"
+                      >
+                        <Icon name="x" className="h-4 w-4" />
+                        Remover
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-auto border-b border-neutral-200 py-3">
+            <h2 className="mb-2 text-base font-bold text-neutral-900">Resumo de valores</h2>
+            <dl className="space-y-1 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-neutral-600">Subtotal</dt>
+                <dd className="font-medium text-neutral-900">{formatPreco(total)}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-neutral-600">Taxa de entrega</dt>
+                <dd className="font-medium text-neutral-500">{formatPreco(0)}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-neutral-200 pt-2 text-base font-bold">
+                <dt>Total</dt>
+                <dd className="text-primary">{formatPreco(total)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="py-3">
+            <h2 className="mb-2 text-base font-bold text-neutral-900">Pagamento pelo app</h2>
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-white">
+                PIX
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-neutral-900">{METODOS_PAGAMENTO[0].nome}</p>
+                <p className="truncate text-xs text-neutral-600">{METODOS_PAGAMENTO[0].descricao}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMetodoModalAberto(true)}
+                className="shrink-0 text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-dark"
+              >
+                Trocar
+              </button>
+            </div>
+          </section>
+        </main>
+
+        <div className="sticky bottom-0 z-40 shrink-0 border-t border-neutral-200 bg-white px-4 pb-3 pt-2">
+          {pedidoId ? (
+            <Button fullWidth size="lg" variant="secondary" onClick={() => setModalAberto(true)}>
+              Continuar pagamento
+            </Button>
+          ) : (
+            <Button fullWidth size="lg" loading={criando} onClick={handleCriarPedido}>
+              Fazer pedido
+            </Button>
+          )}
         </div>
       </div>
-      <div className="bg-white rounded-2xl border border-neutral-200 shadow-card p-5 mb-6 flex items-center gap-3">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold">◎</span>
-        <div>
-          <p className="text-xs text-neutral-600 uppercase font-semibold tracking-wide">Entrega em</p>
-          <p className="text-sm font-semibold">{endereco ?? cep ?? "Endereço não informado"}</p>
-        </div>
-      </div>
-      {!pedidoId ? (
-        <Button fullWidth loading={criando} onClick={handleCriarPedido}>Criar pedido • {formatPreco(total)}</Button>
-      ) : (
-        <Button fullWidth variant="secondary" onClick={() => setModalAberto(true)}>Continuar pagamento</Button>
-      )}
+
+      <Modal open={metodoModalAberto} onClose={() => setMetodoModalAberto(false)} title="Forma de pagamento">
+        <ListaMetodos metodo={metodo} onSelecionar={(id) => { setMetodo(id); setMetodoModalAberto(false) }} />
+      </Modal>
+
       <Modal open={modalAberto && Boolean(pedidoId)} onClose={() => setModalAberto(false)} title="Pedido criado">
         <PedidoCriadoCard
           pedidoId={pedidoId}
@@ -147,72 +362,64 @@ export default function CheckoutPage() {
   )
 }
 
-function EtapasCompra({ etapa }) {
-  const passos = ["Sacola", "Pagamento"]
+function ListaMetodos({ metodo, onSelecionar }) {
   return (
-    <ol className="flex items-center gap-2 mb-6">
-      {passos.map((label, idx) => {
-        const numero = idx + 1
-        const ativo = numero === etapa
-        const concluido = numero < etapa
-        return (
-          <li key={label} className="flex items-center gap-2">
-            <span className={["inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold", concluido || ativo ? "bg-primary text-white" : "bg-neutral-200 text-neutral-600"].join(" ")}>
-              {concluido ? "✓" : numero}
-            </span>
-            <span className={["text-sm font-semibold", ativo || concluido ? "text-neutral-900" : "text-neutral-400"].join(" ")}>{label}</span>
-            {numero < passos.length ? <span className="mx-1 h-px w-8 bg-neutral-200" /> : null}
-          </li>
-        )
-      })}
-    </ol>
+    <div className="flex flex-col gap-2" role="radiogroup" aria-label="Forma de pagamento">
+      {METODOS_PAGAMENTO.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          role="radio"
+          aria-checked={metodo === m.id}
+          disabled={!m.disponivel}
+          onClick={() => onSelecionar(m.id)}
+          className={[
+            "flex items-center gap-3 rounded-xl border p-3 text-left transition-colors",
+            !m.disponivel
+              ? "cursor-not-allowed border-neutral-200 bg-neutral-100 opacity-70"
+              : metodo === m.id
+                ? "border-primary bg-primary/5 shadow-sm"
+                : "border-neutral-200 hover:border-primary",
+          ].join(" ")}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-white">
+            {m.id === "pix" ? "PIX" : m.nome.slice(0, 2).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-neutral-900">{m.nome}</span>
+            <span className="block text-xs text-neutral-600">{m.descricao}</span>
+          </span>
+          {!m.disponivel ? <Badge tone="neutral">Em breve</Badge> : <Badge tone="success">Disponível</Badge>}
+        </button>
+      ))}
+    </div>
   )
 }
 
-EtapasCompra.propTypes = {
-  etapa: PropTypes.oneOf([1, 2]).isRequired,
+ListaMetodos.propTypes = {
+  metodo: PropTypes.string.isRequired,
+  onSelecionar: PropTypes.func.isRequired,
 }
 
 function PedidoCriadoCard({ pedidoId, total, metodo, onSelecionarMetodo, gerandoPix, onGerarPix, pix, onConcluir }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3 bg-success/10 border border-success rounded-xl p-4">
-        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-success text-white">
+      <div className="flex items-center gap-3 rounded-xl border border-success bg-success/10 p-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-success text-white">
           <Icon name="check" className="h-6 w-6" />
         </span>
         <div className="min-w-0">
           <p className="font-bold">Pedido #{String(pedidoId).slice(0, 8).toUpperCase()}</p>
           <div className="mt-1"><Badge tone="info">Aguardando pagamento</Badge></div>
         </div>
-        <span className="ml-auto font-bold text-primary whitespace-nowrap">{formatPreco(total)}</span>
+        <span className="ml-auto shrink-0 font-bold text-primary">{formatPreco(total)}</span>
       </div>
       <div>
-        <p className="text-sm font-semibold mb-2">Como quer pagar?</p>
-        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Método de pagamento">
-          {METODOS_PAGAMENTO.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="radio"
-              aria-checked={metodo === m.id}
-              disabled={!m.disponivel}
-              onClick={() => onSelecionarMetodo(m.id)}
-              className={["flex items-center gap-3 rounded-xl border p-3 text-left transition-colors", !m.disponivel ? "border-neutral-200 bg-neutral-100 opacity-70 cursor-not-allowed" : metodo === m.id ? "border-primary bg-primary/5 shadow-sm" : "border-neutral-200 hover:border-primary"].join(" ")}
-            >
-              <span className={["inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold", m.disponivel ? "bg-primary text-white" : "bg-neutral-200 text-neutral-500"].join(" ")}>
-                {m.nome.slice(0, 2).toUpperCase()}
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm font-semibold">{m.nome}</span>
-                <span className="block text-xs text-neutral-600">{m.descricao}</span>
-              </span>
-              {!m.disponivel ? <Badge tone="neutral">Em breve</Badge> : <Badge tone="success">Disponível</Badge>}
-            </button>
-          ))}
-        </div>
+        <p className="mb-2 text-sm font-semibold">Como quer pagar?</p>
+        <ListaMetodos metodo={metodo} onSelecionar={onSelecionarMetodo} />
       </div>
       {metodo !== "pix" || pix ? null : (
-        <Button fullWidth loading={gerandoPix} onClick={onGerarPix}>Gerar PIX fictício</Button>
+        <Button fullWidth loading={gerandoPix} onClick={onGerarPix}>Gerar PIX</Button>
       )}
       {pix ? <PixResultado pix={pix} onConcluir={onConcluir} /> : null}
     </div>
@@ -238,12 +445,10 @@ PedidoCriadoCard.propTypes = {
 
 function PixResultado({ pix, onConcluir }) {
   return (
-    <div className="flex flex-col gap-3 bg-neutral-100 rounded-xl p-4">
-      <div className="flex items-center gap-2">
-        <Badge tone="success">{pix.status ?? "PAGO_FICTICIO"}</Badge>
-      </div>
-      <div className="bg-white border border-neutral-200 rounded-lg p-3 break-all text-xs font-mono">{pix.pixCopiaECola}</div>
-      <div className="text-sm flex flex-col gap-1">
+    <div className="flex flex-col gap-3 rounded-xl bg-neutral-100 p-4">
+      <Badge tone="success">{pix.status === "PAGO_FICTICIO" ? "PAGO" : (pix.status ?? "PAGO")}</Badge>
+      <div className="break-all rounded-lg border border-neutral-200 bg-white p-3 font-mono text-xs">{pix.pixCopiaECola}</div>
+      <div className="flex flex-col gap-1 text-sm">
         <span>Bruto: <strong>{formatPreco(pix.valorBruto)}</strong></span>
         <span>Comissão: <strong>{formatPreco(pix.taxaComissao)}</strong></span>
         <span>Repasse vendedor: <strong>{formatPreco(pix.valorLiquido)}</strong></span>
