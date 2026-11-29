@@ -346,7 +346,7 @@ export default function CheckoutPage() {
         <ListaMetodos metodo={metodo} onSelecionar={(id) => { setMetodo(id); setMetodoModalAberto(false) }} />
       </Modal>
 
-      <Modal open={modalAberto && Boolean(pedidoId)} onClose={() => setModalAberto(false)} title="Pedido criado">
+      <Modal open={modalAberto && Boolean(pedidoId)} onClose={() => setModalAberto(false)} title={pix ? "Pagamento PIX" : "Pedido criado"}>
         <PedidoCriadoCard
           pedidoId={pedidoId}
           total={total}
@@ -414,14 +414,19 @@ function PedidoCriadoCard({ pedidoId, total, metodo, onSelecionarMetodo, gerando
         </div>
         <span className="ml-auto shrink-0 font-bold text-primary">{formatPreco(total)}</span>
       </div>
-      <div>
-        <p className="mb-2 text-sm font-semibold">Como quer pagar?</p>
-        <ListaMetodos metodo={metodo} onSelecionar={onSelecionarMetodo} />
-      </div>
-      {metodo !== "pix" || pix ? null : (
-        <Button fullWidth loading={gerandoPix} onClick={onGerarPix}>Gerar PIX</Button>
+      {pix ? (
+        <PixResultado pix={pix} onConcluir={onConcluir} />
+      ) : (
+        <>
+          <div>
+            <p className="mb-2 text-sm font-semibold">Como quer pagar?</p>
+            <ListaMetodos metodo={metodo} onSelecionar={onSelecionarMetodo} />
+          </div>
+          {metodo !== "pix" ? null : (
+            <Button fullWidth loading={gerandoPix} onClick={onGerarPix}>Gerar PIX</Button>
+          )}
+        </>
       )}
-      {pix ? <PixResultado pix={pix} onConcluir={onConcluir} /> : null}
     </div>
   )
 }
@@ -436,23 +441,51 @@ PedidoCriadoCard.propTypes = {
   pix: PropTypes.shape({
     pixCopiaECola: PropTypes.string.isRequired,
     valorBruto: PropTypes.number.isRequired,
-    taxaComissao: PropTypes.number.isRequired,
-    valorLiquido: PropTypes.number.isRequired,
-    status: PropTypes.string,
   }),
   onConcluir: PropTypes.func.isRequired,
 }
 
 function PixResultado({ pix, onConcluir }) {
+  const [copiado, setCopiado] = useState(false)
+
+  async function handleCopiar() {
+    try {
+      await navigator.clipboard.writeText(pix.pixCopiaECola)
+      setCopiado(true)
+    } catch {
+      setCopiado(false)
+    }
+  }
+
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-neutral-100 p-4">
-      <Badge tone="success">{pix.status === "PAGO_FICTICIO" ? "PAGO" : (pix.status ?? "PAGO")}</Badge>
-      <div className="break-all rounded-lg border border-neutral-200 bg-white p-3 font-mono text-xs">{pix.pixCopiaECola}</div>
-      <div className="flex flex-col gap-1 text-sm">
-        <span>Bruto: <strong>{formatPreco(pix.valorBruto)}</strong></span>
-        <span>Comissão: <strong>{formatPreco(pix.taxaComissao)}</strong></span>
-        <span>Repasse vendedor: <strong>{formatPreco(pix.valorLiquido)}</strong></span>
+    <div className="flex flex-col gap-4 rounded-2xl border border-success bg-success/5 p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">
+          PIX
+        </span>
+        <div className="min-w-0">
+          <p className="font-bold text-neutral-900">PIX gerado com sucesso</p>
+          <p className="text-xs text-neutral-600">Pague pelo app do seu banco para continuar.</p>
+        </div>
       </div>
+
+      <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-sm">
+        <span className="text-sm text-neutral-600">Valor do pedido</span>
+        <span className="text-lg font-bold text-primary">{formatPreco(pix.valorBruto)}</span>
+      </div>
+
+      <div>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-neutral-900">Código copia e cola</span>
+          <Button type="button" size="sm" variant="secondary" onClick={handleCopiar}>
+            {copiado ? "Copiado!" : "Copiar"}
+          </Button>
+        </div>
+        <div className="max-h-24 overflow-y-auto break-all rounded-xl border border-neutral-200 bg-white p-3 font-mono text-xs text-neutral-600">
+          {pix.pixCopiaECola}
+        </div>
+      </div>
+
       <Button fullWidth onClick={onConcluir}>Concluir</Button>
     </div>
   )
@@ -462,9 +495,6 @@ PixResultado.propTypes = {
   pix: PropTypes.shape({
     pixCopiaECola: PropTypes.string.isRequired,
     valorBruto: PropTypes.number.isRequired,
-    taxaComissao: PropTypes.number.isRequired,
-    valorLiquido: PropTypes.number.isRequired,
-    status: PropTypes.string,
   }).isRequired,
   onConcluir: PropTypes.func.isRequired,
 }
