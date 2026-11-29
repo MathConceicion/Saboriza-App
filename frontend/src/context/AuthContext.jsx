@@ -21,13 +21,11 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
-  const hasRole = useCallback((role) => user?.roles.includes(role) ?? false, [user])
-
   const isVendedor = Boolean(user?.isVendedor ?? user?.roles?.includes("Vendedor"))
   const isVendorAprovado = Boolean(isVendedor && user?.vendorId)
 
   return (
-    <AuthContext.Provider value={{ user, loading, setSession, clearSession, hasRole, isVendorAprovado, isVendedor }}>
+    <AuthContext.Provider value={{ user, loading, setSession, clearSession, isVendorAprovado, isVendedor }}>
       {children}
     </AuthContext.Provider>
   )
