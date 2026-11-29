@@ -375,6 +375,8 @@ namespace GastronomiaMarketplace.Infrastructure.Persistence.Migrations
                     b.HasIndex("VendedorId")
                         .IsUnique();
 
+                    b.HasIndex("Ativo", "Aprovado");
+
                     b.ToTable("Lojas", (string)null);
                 });
 
@@ -617,6 +619,10 @@ namespace GastronomiaMarketplace.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LojaId");
+
+                    b.HasIndex("Nome");
+
+                    b.HasIndex("LojaId", "Ativo", "Aprovado");
 
                     b.ToTable("Produtos", (string)null);
                 });
