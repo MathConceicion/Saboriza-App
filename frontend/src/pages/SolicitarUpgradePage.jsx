@@ -23,7 +23,6 @@ export default function SolicitarUpgradePage() {
   const [loading, setLoading] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [fotoArquivo, setFotoArquivo] = useState(null)
-  const [fotoKey, setFotoKey] = useState(0)
 
   useEffect(() => {
     categoriasService.listar().then((r) => setCategorias(r.items ?? r ?? [])).catch(() => setCategorias([]))
@@ -141,7 +140,7 @@ export default function SolicitarUpgradePage() {
           <Input name="horarioAbertura" label="Abre às (opcional)" type="time" error={getFieldError(errors, "HorarioAbertura")} />
           <Input name="horarioFechamento" label="Fecha às (opcional)" type="time" error={getFieldError(errors, "HorarioFechamento")} />
         </div>
-        <ImagemUpload key={fotoKey} rotulo="Foto da loja" onArquivo={setFotoArquivo} error={getFieldError(errors, "FotoUrl")} />
+        <ImagemUpload rotulo="Foto da loja" onArquivo={setFotoArquivo} error={getFieldError(errors, "FotoUrl")} />
         <Button type="submit" loading={loading} fullWidth>Enviar para aprovação</Button>
       </form>
     </div>

@@ -11,14 +11,6 @@ export function imagemLoja(lojaId, categoria) {
   return "https://loremflickr.com/600/400/" + temaPorCategoria(categoria) + "?lock=" + (soma % 50 + 1)
 }
 
-export function reservaLoja(lojaId) {
-  return "https://picsum.photos/seed/" + lojaId + "/600/400"
-}
-
-export function reservaProduto(produtoId) {
-  return "https://picsum.photos/seed/" + produtoId + "/600/400"
-}
-
 export function temaPorCategoria(nomeOuSlug) {
   const texto = (nomeOuSlug ?? "").toLowerCase()
   if (texto.includes("pizza")) return "pizza"

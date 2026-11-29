@@ -1,3 +1,4 @@
+import { lazy } from "react"
 import { createBrowserRouter, Navigate } from "react-router-dom"
 import HomePage from "../pages/HomePage"
 import BuscarPage from "../pages/BuscarPage"
@@ -17,17 +18,17 @@ import ConfiguracoesPage from "../pages/ConfiguracoesPage"
 import SolicitacoesPage from "../pages/SolicitacoesPage"
 import NotificacoesPage from "../pages/NotificacoesPage"
 import { VendedorShell } from "../components/layout/VendedorShell"
-import AdminDashboardPage from "../pages/admin/AdminDashboardPage"
-import AdminSolicitacoesLojasPage from "../pages/admin/AdminSolicitacoesLojasPage"
-import AdminSolicitacoesPage from "../pages/admin/AdminSolicitacoesPage"
-import AdminUsuariosPage from "../pages/admin/AdminUsuariosPage"
-import AdminLojasPage from "../pages/admin/AdminLojasPage"
-import AdminProdutosPage from "../pages/admin/AdminProdutosPage"
-import AdminNotificacoesPage from "../pages/admin/AdminNotificacoesPage"
-import AdminAuditoriaPage from "../pages/admin/AdminAuditoriaPage"
-import AdminConfiguracoesPage from "../pages/admin/AdminConfiguracoesPage"
-import AdminRelatoriosPage from "../pages/admin/AdminRelatoriosPage"
-import AdminFinanceiroPage from "../pages/admin/AdminFinanceiroPage"
+const AdminDashboardPage = lazy(() => import("../pages/admin/AdminDashboardPage"))
+const AdminSolicitacoesLojasPage = lazy(() => import("../pages/admin/AdminSolicitacoesLojasPage"))
+const AdminSolicitacoesPage = lazy(() => import("../pages/admin/AdminSolicitacoesPage"))
+const AdminUsuariosPage = lazy(() => import("../pages/admin/AdminUsuariosPage"))
+const AdminLojasPage = lazy(() => import("../pages/admin/AdminLojasPage"))
+const AdminProdutosPage = lazy(() => import("../pages/admin/AdminProdutosPage"))
+const AdminNotificacoesPage = lazy(() => import("../pages/admin/AdminNotificacoesPage"))
+const AdminAuditoriaPage = lazy(() => import("../pages/admin/AdminAuditoriaPage"))
+const AdminConfiguracoesPage = lazy(() => import("../pages/admin/AdminConfiguracoesPage"))
+const AdminRelatoriosPage = lazy(() => import("../pages/admin/AdminRelatoriosPage"))
+const AdminFinanceiroPage = lazy(() => import("../pages/admin/AdminFinanceiroPage"))
 import AdminShell from "../components/layout/AdminShell"
 import ProtectedRoute from "./ProtectedRoute"
 import AppShell from "../components/layout/AppShell"
