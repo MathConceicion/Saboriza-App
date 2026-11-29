@@ -33,14 +33,15 @@ public sealed class MetricasRecorrentesQueryHandler : IRequestHandler<MetricasRe
         var fim = DateTime.UtcNow;
         var inicio = fim.AddDays(-30);
 
-        var comissoesUltimos30Dias = await _db.Pedidos
+        var comissoes = await _db.Pedidos
             .AsNoTracking()
             .Where(p => p.Status == StatusPedido.Finalizado)
             .Where(p => p.CriadoEmUtc >= inicio && p.CriadoEmUtc <= fim)
             .Where(p => p.TaxaComissaoValor != null)
-            .SumAsync(p => p.TaxaComissaoValor!.Valor, ct);
+            .Select(p => p.TaxaComissaoValor!.Valor)
+            .ToListAsync(ct);
 
-        var mrr = decimal.Round(comissoesUltimos30Dias, 2, MidpointRounding.AwayFromZero);
+        var mrr = decimal.Round(comissoes.Sum(), 2, MidpointRounding.AwayFromZero);
         var arr = decimal.Round(mrr * 12m, 2, MidpointRounding.AwayFromZero);
 
         var porStatus = await _db.Pagamentos

@@ -13,4 +13,7 @@ export const financeiroAdminService = {
   reembolsar(pagamentoId, motivo) {
     return apiClient.post(`/api/admin/financeiro/pagamentos/${pagamentoId}/reembolso`, { motivo }).then((r) => r.data)
   },
+  taxaCancelamento({ de, ate } = {}) {
+    return apiClient.get("/api/admin/financeiro/taxa-cancelamento", { params: { de, ate } }).then((r) => r.data)
+  },
 }

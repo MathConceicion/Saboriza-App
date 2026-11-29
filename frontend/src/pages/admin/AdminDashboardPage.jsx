@@ -7,7 +7,9 @@ import { Card } from "../../components/ui/Card"
 import { Icon } from "../../components/ui/Icon"
 import { GrowthChart } from "../../components/dashboard/GrowthChart"
 import { adminDashboardService } from "../../services/adminDashboard.service"
+import { financeiroAdminService } from "../../services/financeiroAdmin.service"
 import { formatPreco } from "../../lib/formatters"
+import { CARD_TONES } from "../../lib/dashboard"
 
 const estatisticas = [
   { titulo: "Total de Usuários", icone: "users", tone: "blue", chave: "totalUsuarios" },
@@ -20,11 +22,8 @@ const estatisticas = [
   { titulo: "Novos Usuários (30d)", icone: "user", tone: "blue", chave: "novosUsuarios30Dias" },
 ]
 
-const toneClasses = {
-  blue: "bg-blue-100 text-blue-600",
-  green: "bg-green-100 text-green-600",
-  orange: "bg-orange-100 text-orange-600",
-  red: "bg-red-100 text-red-600",
+function formatarPercentual(valor) {
+  return `${Number(valor ?? 0).toFixed(1).replace(".", ",")}%`
 }
 
 export default function AdminDashboardPage() {
@@ -32,6 +31,9 @@ export default function AdminDashboardPage() {
   const { showToast } = useUi()
   const [dados, setDados] = useState(null)
   const [crescimento, setCrescimento] = useState([])
+  const [ranking, setRanking] = useState([])
+  const [taxaAprovacao, setTaxaAprovacao] = useState(null)
+  const [taxaCancelamento, setTaxaCancelamento] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -51,6 +53,18 @@ export default function AdminDashboardPage() {
         setCrescimento([])
       }
     }).finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    Promise.allSettled([
+      adminDashboardService.lojasMaisUtilizadas({ quantidade: 5 }),
+      adminDashboardService.taxaAprovacaoLojas(),
+      financeiroAdminService.taxaCancelamento(),
+    ]).then(([resultadoRanking, resultadoAprovacao, resultadoCancelamento]) => {
+      if (resultadoRanking.status === "fulfilled") setRanking(resultadoRanking.value ?? [])
+      if (resultadoAprovacao.status === "fulfilled") setTaxaAprovacao(resultadoAprovacao.value)
+      if (resultadoCancelamento.status === "fulfilled") setTaxaCancelamento(resultadoCancelamento.value)
+    })
   }, [])
 
   if (loading) return (
@@ -82,7 +96,7 @@ export default function AdminDashboardPage() {
           <Card key={item.chave} className="min-w-0 p-4 sm:p-5">
             <div className="flex items-start justify-between gap-2">
               <p className="min-w-0 text-xs font-medium leading-4 text-neutral-600 sm:text-sm sm:leading-5">{item.titulo}</p>
-              <div className={`shrink-0 rounded-lg p-2 ${toneClasses[item.tone]} sm:rounded-xl sm:p-2.5`}>
+              <div className={`shrink-0 rounded-lg p-2 ${CARD_TONES[item.tone]} sm:rounded-xl sm:p-2.5`}>
                 <Icon name={item.icone} className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
@@ -91,6 +105,45 @@ export default function AdminDashboardPage() {
             </p>
           </Card>
         ))}
+      </div>
+
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
+        <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-neutral-900">Lojas mais utilizadas</h2>
+            <Link to="/admin/lojas" className="text-sm font-semibold text-primary hover:text-primary-dark">Ver lojas</Link>
+          </div>
+          <p className="mt-1 text-sm text-neutral-600">Ranking por quantidade de pedidos recebidos.</p>
+          {ranking.length === 0 ? (
+            <p className="mt-4 text-sm text-neutral-500">Nenhum pedido registrado até o momento.</p>
+          ) : (
+            <div className="mt-4 divide-y divide-neutral-100">
+              {ranking.map((loja, indice) => (
+                <div key={loja.lojaId} className="flex items-center gap-3 py-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{indice + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-900">{loja.nomeLoja}</span>
+                  <span className="shrink-0 text-sm tabular-nums text-neutral-600">{loja.quantidadePedidos} pedido(s)</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="space-y-4">
+          <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
+            <p className="text-sm text-neutral-600">Taxa de aprovação de lojas</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-neutral-900">{formatarPercentual(taxaAprovacao?.taxaPercentual)}</p>
+            <p className="mt-1 text-xs text-neutral-500">
+              {taxaAprovacao?.aprovadas ?? 0} aprovadas de {taxaAprovacao?.total ?? 0} solicitações
+            </p>
+          </div>
+          <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
+            <p className="text-sm text-neutral-600">Taxa de cancelamento de pedidos</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-neutral-900">{formatarPercentual(taxaCancelamento?.taxaPercentual)}</p>
+            <p className="mt-1 text-xs text-neutral-500">
+              {taxaCancelamento?.pedidosCancelados ?? 0} cancelados de {taxaCancelamento?.totalPedidos ?? 0} pedidos
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">

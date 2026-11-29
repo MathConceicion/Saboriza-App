@@ -21,10 +21,15 @@ function statusInfo(status) {
   return STATUS_INFO[status] ?? { tone: "neutral", rotulo: status }
 }
 
+function formatarPercentual(valor) {
+  return `${Number(valor ?? 0).toFixed(1).replace(".", ",")}%`
+}
+
 export default function AdminFinanceiroPage() {
   const { showToast } = useUi()
   const pedidoRef = useRef(0)
   const [metricas, setMetricas] = useState(null)
+  const [taxaCancelamento, setTaxaCancelamento] = useState(null)
   const [transacoes, setTransacoes] = useState([])
   const [total, setTotal] = useState(0)
   const [carregando, setCarregando] = useState(false)
@@ -44,6 +49,14 @@ export default function AdminFinanceiroPage() {
       setMetricas(await financeiroAdminService.metricas())
     } catch (e) {
       showToast(mensagemPorStatus(e, "Não foi possível carregar as métricas."), "danger")
+    }
+  }
+
+  async function carregarTaxaCancelamento() {
+    try {
+      setTaxaCancelamento(await financeiroAdminService.taxaCancelamento())
+    } catch {
+      setTaxaCancelamento(null)
     }
   }
 
@@ -69,6 +82,7 @@ export default function AdminFinanceiroPage() {
 
   useEffect(() => {
     carregarMetricas()
+    carregarTaxaCancelamento()
     carregarTransacoes()
   }, [filtros.status, filtros.busca, filtros.pagina])
 
@@ -105,6 +119,11 @@ export default function AdminFinanceiroPage() {
     { titulo: "Pagamentos pendentes", valor: formatPreco(metricas?.totalPendente ?? 0), extra: `${metricas?.qtdPendentes ?? 0} pagamento(s)` },
     { titulo: "Pagamentos recusados", valor: formatPreco(metricas?.totalRecusado ?? 0), extra: `${metricas?.qtdRecusados ?? 0} pagamento(s)` },
     { titulo: "Reembolsos", valor: formatPreco(metricas?.totalReembolsado ?? 0), extra: `${metricas?.qtdReembolsados ?? 0} reembolso(s)` },
+    {
+      titulo: "Taxa de cancelamento",
+      valor: formatarPercentual(taxaCancelamento?.taxaPercentual),
+      extra: `${taxaCancelamento?.pedidosCancelados ?? 0} de ${taxaCancelamento?.totalPedidos ?? 0} pedido(s)`,
+    },
   ]
 
   return (

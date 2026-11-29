@@ -1,15 +1,9 @@
 import PropTypes from "prop-types"
-
-const toneClasses = {
-  blue: "bg-blue-600 text-white",
-  green: "bg-emerald-600 text-white",
-  red: "bg-red-600 text-white",
-  orange: "bg-orange-500 text-white",
-}
+import { KPI_TONES } from "../../lib/dashboard"
 
 export function KpiCard({ titulo, valor, variacao, tone, icon }) {
   return (
-    <div className={["rounded-xl p-5 flex items-center justify-between shadow-sm", toneClasses[tone]].join(" ")}>
+    <div className={["rounded-xl p-5 flex items-center justify-between shadow-sm", KPI_TONES[tone]].join(" ")}>
       <div>
         <p className="text-sm opacity-90">{titulo}</p>
         <p className="text-2xl font-bold mt-1">{valor}</p>

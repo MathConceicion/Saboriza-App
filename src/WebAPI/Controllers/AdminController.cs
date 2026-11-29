@@ -28,6 +28,9 @@ using GastronomiaMarketplace.Application.Produtos.Commands.DesativarProdutoAdmin
 using GastronomiaMarketplace.Application.Produtos.Commands.AtivarProdutoAdmin;
 using GastronomiaMarketplace.Application.Dashboard.Queries.EstatisticasDashboard;
 using GastronomiaMarketplace.Application.Dashboard.Queries.CrescimentoDashboard;
+using GastronomiaMarketplace.Application.Dashboard.Queries.RankingLojasPedidos;
+using GastronomiaMarketplace.Application.Dashboard.Queries.TaxaCancelamento;
+using GastronomiaMarketplace.Application.Dashboard.Queries.TaxaAprovacaoLojas;
 using GastronomiaMarketplace.Application.Relatorios.Queries.ExportarFaturamento;
 using GastronomiaMarketplace.Application.Financeiro.Queries.MetricasRecorrentes;
 using GastronomiaMarketplace.Application.Financeiro.Queries.ListarTransacoesAdmin;
@@ -144,7 +147,7 @@ public sealed class AdminController : ControllerBase
     {
         if (dto.NovaTaxaPercentual < 0 || dto.NovaTaxaPercentual > 30) return BadRequest(new { error = "Taxa deve estar entre 0 e 30%." });
         var config = await _db.ConfiguracoesGlobais.FirstAsync(ct);
-        config.AtualizarTaxa(dto.NovaTaxaPercentual, _currentUser.UserId ?? Guid.Empty);
+        config.AtualizarTaxa(dto.NovaTaxaPercentual, _currentUser.UserId!.Value);
         await _db.SaveChangesAsync(ct);
         return NoContent();
     }
@@ -212,7 +215,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> RecusarPagamento(Guid pagamentoId, [FromBody] RecusarPagamentoAdminDto dto, CancellationToken ct)
     {
-        var cmd = new RecusarPagamentoAdminCommand(pagamentoId, _currentUser.UserId ?? Guid.Empty, dto.Motivo);
+        var cmd = new RecusarPagamentoAdminCommand(pagamentoId, _currentUser.UserId!.Value, dto.Motivo);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -221,7 +224,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> RegistrarReembolso(Guid pagamentoId, [FromBody] RegistrarReembolsoDto dto, CancellationToken ct)
     {
-        var cmd = new RegistrarReembolsoCommand(pagamentoId, _currentUser.UserId ?? Guid.Empty, dto.Motivo);
+        var cmd = new RegistrarReembolsoCommand(pagamentoId, _currentUser.UserId!.Value, dto.Motivo);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -244,7 +247,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> AprovarSolicitacaoLoja(Guid vendedorId, CancellationToken ct)
     {
-        var cmd = new AprovarSolicitacaoLojaCommand(vendedorId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new AprovarSolicitacaoLojaCommand(vendedorId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? Ok(new { vendedorId = result.Value }) : BadRequest(new { error = result.Error });
     }
@@ -253,7 +256,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> RecusarSolicitacaoLoja(Guid vendedorId, [FromBody] RecusarSolicitacaoDto dto, CancellationToken ct)
     {
-        var cmd = new RecusarSolicitacaoLojaCommand(vendedorId, dto.Motivo, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new RecusarSolicitacaoLojaCommand(vendedorId, dto.Motivo, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -262,7 +265,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> DefinirEmAnaliseSolicitacaoLoja(Guid vendedorId, CancellationToken ct)
     {
-        var cmd = new DefinirEmAnaliseCommand(vendedorId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new DefinirEmAnaliseCommand(vendedorId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -285,7 +288,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> AprovarSolicitacao(Guid solicitacaoId, CancellationToken ct)
     {
-        var cmd = new AprovarSolicitacaoCommand(solicitacaoId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new AprovarSolicitacaoCommand(solicitacaoId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -294,7 +297,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> RecusarSolicitacao(Guid solicitacaoId, [FromBody] RecusarSolicitacaoDto dto, CancellationToken ct)
     {
-        var cmd = new RecusarSolicitacaoCommand(solicitacaoId, _currentUser.UserId ?? Guid.Empty, dto.Motivo);
+        var cmd = new RecusarSolicitacaoCommand(solicitacaoId, _currentUser.UserId!.Value, dto.Motivo);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -327,7 +330,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> BloquearUsuario(Guid usuarioId, [FromBody] BloquearUsuarioDto dto, CancellationToken ct)
     {
-        var cmd = new BloquearUsuarioCommand(usuarioId, _currentUser.UserId ?? Guid.Empty, dto.Motivo);
+        var cmd = new BloquearUsuarioCommand(usuarioId, _currentUser.UserId!.Value, dto.Motivo);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -336,7 +339,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> AlterarPapel(Guid usuarioId, [FromBody] AlterarPapelDto dto, CancellationToken ct)
     {
-        var cmd = new AlterarPapelUsuarioCommand(usuarioId, dto.Papel, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new AlterarPapelUsuarioCommand(usuarioId, dto.Papel, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -345,7 +348,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> DesbloquearUsuario(Guid usuarioId, CancellationToken ct)
     {
-        var cmd = new DesbloquearUsuarioCommand(usuarioId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new DesbloquearUsuarioCommand(usuarioId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -378,7 +381,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> ExcluirLoja(Guid lojaId, CancellationToken ct)
     {
-        var cmd = new ExcluirLojaCommand(lojaId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new ExcluirLojaCommand(lojaId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -387,7 +390,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> SuspenderLoja(Guid lojaId, CancellationToken ct)
     {
-        var cmd = new SuspenderLojaCommand(lojaId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new SuspenderLojaCommand(lojaId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -396,7 +399,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> ReativarLoja(Guid lojaId, CancellationToken ct)
     {
-        var cmd = new ReativarLojaCommand(lojaId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new ReativarLojaCommand(lojaId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -421,7 +424,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> DesativarProdutoAdmin(Guid produtoId, CancellationToken ct)
     {
-        var cmd = new DesativarProdutoAdminCommand(produtoId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new DesativarProdutoAdminCommand(produtoId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -430,7 +433,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> AtivarProdutoAdmin(Guid produtoId, CancellationToken ct)
     {
-        var cmd = new AtivarProdutoAdminCommand(produtoId, _currentUser.UserId ?? Guid.Empty);
+        var cmd = new AtivarProdutoAdminCommand(produtoId, _currentUser.UserId!.Value);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
@@ -451,6 +454,34 @@ public sealed class AdminController : ControllerBase
         var query = new CrescimentoDashboardQuery(meses);
         var result = await _mediator.Send(query, ct);
         return Ok(result);
+    }
+
+    [HttpGet("dashboard/lojas-mais-utilizadas")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> LojasMaisUtilizadas(
+        [FromQuery] int quantidade = 5,
+        [FromQuery] DateTime? de = null,
+        [FromQuery] DateTime? ate = null,
+        CancellationToken ct = default)
+    {
+        return Ok(await _mediator.Send(new RankingLojasPedidosQuery(quantidade, de, ate), ct));
+    }
+
+    [HttpGet("dashboard/taxa-aprovacao-lojas")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> TaxaAprovacaoLojas(CancellationToken ct)
+    {
+        return Ok(await _mediator.Send(new TaxaAprovacaoLojasQuery(), ct));
+    }
+
+    [HttpGet("financeiro/taxa-cancelamento")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> TaxaCancelamento(
+        [FromQuery] DateTime? de = null,
+        [FromQuery] DateTime? ate = null,
+        CancellationToken ct = default)
+    {
+        return Ok(await _mediator.Send(new TaxaCancelamentoQuery(de, ate), ct));
     }
 
     [HttpPost("notificacoes/comunicado-geral")]
@@ -494,7 +525,7 @@ public sealed class AdminController : ControllerBase
         [FromQuery] int tamanho = 20,
         CancellationToken ct = default)
     {
-        var usuarioId = _currentUser.UserId ?? Guid.Empty;
+        var usuarioId = _currentUser.UserId!.Value;
         var query = new ListarNotificacoesQuery(usuarioId, apenasNaoLidas, pagina, tamanho);
         var result = await _mediator.Send(query, ct);
         return Ok(result);
@@ -504,7 +535,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> ContarNaoLidas(CancellationToken ct)
     {
-        var usuarioId = _currentUser.UserId ?? Guid.Empty;
+        var usuarioId = _currentUser.UserId!.Value;
         var query = new ContarNaoLidasQuery(usuarioId);
         var result = await _mediator.Send(query, ct);
         return result.IsSuccess ? Ok(new { naoLidas = result.Value }) : BadRequest(new { error = result.Error });
@@ -514,7 +545,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> MarcarNotificacaoLida(Guid notificacaoId, CancellationToken ct)
     {
-        var usuarioId = _currentUser.UserId ?? Guid.Empty;
+        var usuarioId = _currentUser.UserId!.Value;
         var cmd = new MarcarNotificacaoLidaCommand(notificacaoId, usuarioId);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
