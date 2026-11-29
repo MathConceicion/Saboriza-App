@@ -15,6 +15,7 @@ import PedidosVendedorPage from "../pages/PedidosVendedorPage"
 import ProdutosPage from "../pages/ProdutosPage"
 import ConfiguracoesPage from "../pages/ConfiguracoesPage"
 import SolicitacoesPage from "../pages/SolicitacoesPage"
+import NotificacoesPage from "../pages/NotificacoesPage"
 import { VendedorShell } from "../components/layout/VendedorShell"
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage"
 import AdminSolicitacoesLojasPage from "../pages/admin/AdminSolicitacoesLojasPage"
@@ -53,6 +54,11 @@ export const router = createBrowserRouter([
         path: "/solicitacoes",
         element: <ProtectedRoute allowedRoles={["Cliente", "Vendedor", "Admin"]} />,
         children: [{ path: "", element: <SolicitacoesPage /> }],
+      },
+      {
+        path: "/notificacoes",
+        element: <ProtectedRoute allowedRoles={["Cliente", "Vendedor", "Admin"]} />,
+        children: [{ path: "", element: <NotificacoesPage /> }],
       },
       {
         path: "/conta",

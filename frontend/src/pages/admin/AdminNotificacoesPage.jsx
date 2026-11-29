@@ -1,25 +1,23 @@
 import { useEffect, useState } from "react"
 import { useUi } from "../../context/UiContext"
 import { notificacoesService } from "../../services/notificacoes.service"
+import { lojasAdminService } from "../../services/lojasAdmin.service"
 import { Button } from "../../components/ui/Button"
+import { Input } from "../../components/ui/Input"
 import { formatDataHora } from "../../lib/formatters"
 import { mensagemPorStatus } from "../../lib/apiErrors"
+import { tipoLabel } from "../../lib/notificacoes"
 
-const TIPO_OPCOES = [
-  { valor: 1, rotulo: "Solicitação de Loja" },
-  { valor: 2, rotulo: "Novo Usuário" },
-  { valor: 3, rotulo: "Loja Aprovada" },
-  { valor: 4, rotulo: "Loja Recusada" },
-  { valor: 5, rotulo: "Loja Suspensa" },
-  { valor: 6, rotulo: "Usuário Bloqueado" },
-  { valor: 7, rotulo: "Sistema" },
-  { valor: 8, rotulo: "Solicitação" },
-]
-
-function tipoLabel(tipo) {
-  const t = TIPO_OPCOES.find((x) => x.valor === tipo)
-  return t ? t.rotulo : "—"
+function dadosValidos({ titulo, mensagem, url }) {
+  const tituloLimpo = titulo.trim()
+  const mensagemLimpa = mensagem.trim()
+  const urlLimpa = url.trim()
+  return tituloLimpo.length >= 3 && tituloLimpo.length <= 150
+    && mensagemLimpa.length >= 3 && mensagemLimpa.length <= 2000
+    && (urlLimpa === "" || urlLimpa.startsWith("/"))
 }
+
+const formularioVazio = { titulo: "", mensagem: "", url: "" }
 
 export default function AdminNotificacoesPage() {
   const { showToast } = useUi()
@@ -27,6 +25,10 @@ export default function AdminNotificacoesPage() {
   const [naoLidas, setNaoLidas] = useState(0)
   const [loading, setLoading] = useState(true)
   const [apenasNaoLidas, setApenasNaoLidas] = useState(false)
+  const [lojas, setLojas] = useState([])
+  const [comunicado, setComunicado] = useState(formularioVazio)
+  const [notificacaoLoja, setNotificacaoLoja] = useState({ ...formularioVazio, lojaId: "" })
+  const [enviando, setEnviando] = useState(null)
 
   async function carregar() {
     setLoading(true)
@@ -44,9 +46,61 @@ export default function AdminNotificacoesPage() {
     }
   }
 
+  async function carregarLojas() {
+    try {
+      const r = await lojasAdminService.listar({ tamanho: 100 })
+      const itens = r.items ?? r ?? []
+      setLojas(itens.filter((loja) => loja.ativo !== false))
+    } catch {
+      setLojas([])
+    }
+  }
+
+  async function enviarComunicado(event) {
+    event.preventDefault()
+    if (!dadosValidos(comunicado)) {
+      showToast("Informe título e mensagem válidos e use uma URL interna iniciada por '/'.", "danger")
+      return
+    }
+    setEnviando("geral")
+    try {
+      const r = await notificacoesService.enviarComunicadoGeral(comunicado)
+      showToast(`Comunicado enviado para ${r.destinatarios ?? 0} usuário(s).`, "success")
+      setComunicado(formularioVazio)
+      carregar()
+    } catch (e) {
+      showToast(mensagemPorStatus(e, "Não foi possível enviar o comunicado."), "danger")
+    } finally {
+      setEnviando(null)
+    }
+  }
+
+  async function enviarParaLoja(event) {
+    event.preventDefault()
+    if (!notificacaoLoja.lojaId) {
+      showToast("Selecione uma loja.", "danger")
+      return
+    }
+    if (!dadosValidos(notificacaoLoja)) {
+      showToast("Informe título e mensagem válidos e use uma URL interna iniciada por '/'.", "danger")
+      return
+    }
+    setEnviando("loja")
+    try {
+      await notificacoesService.enviarParaLoja(notificacaoLoja.lojaId, notificacaoLoja)
+      showToast("Notificação enviada ao vendedor da loja.", "success")
+      setNotificacaoLoja({ ...formularioVazio, lojaId: "" })
+      carregar()
+    } catch (e) {
+      showToast(mensagemPorStatus(e, "Não foi possível enviar a notificação."), "danger")
+    } finally {
+      setEnviando(null)
+    }
+  }
+
   async function marcarTodasLidas() {
     try {
-      await Promise.all(notificacoes.filter((n) => !n.lida).map((n) => notificacoesService.marcarLida(n.id)))
+      await notificacoesService.marcarTodasLidas()
       setNotificacoes(notificacoes.map((n) => ({ ...n, lida: true })))
       setNaoLidas(0)
       showToast("Todas as notificações foram marcadas como lidas.", "success")
@@ -63,7 +117,10 @@ export default function AdminNotificacoesPage() {
     } catch {}
   }
 
-  useEffect(() => { carregar() }, [apenasNaoLidas])
+  useEffect(() => {
+    carregar()
+    carregarLojas()
+  }, [apenasNaoLidas])
 
   if (loading) return (
     <div className="flex min-h-[320px] items-center justify-center">
@@ -87,6 +144,99 @@ export default function AdminNotificacoesPage() {
         >
           Marcar todas como lidas ({naoLidas})
         </Button>
+      </div>
+
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <form onSubmit={enviarComunicado} className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5">
+          <h2 className="text-base font-semibold text-neutral-900">Comunicado geral</h2>
+          <p className="mt-1 text-sm text-neutral-600">Enviar uma notificação para todos os usuários ativos.</p>
+          <div className="mt-4 space-y-3">
+            <Input
+              id="comunicado-titulo"
+              label="Título"
+              name="titulo"
+              value={comunicado.titulo}
+              onChange={(e) => setComunicado({ ...comunicado, titulo: e.target.value })}
+              placeholder="Ex.: Novidade na Saboriza"
+            />
+            <div>
+              <label htmlFor="comunicado-mensagem" className="mb-1 block text-sm font-medium text-neutral-700">Mensagem</label>
+              <textarea
+                id="comunicado-mensagem"
+                name="mensagem"
+                rows={3}
+                value={comunicado.mensagem}
+                onChange={(e) => setComunicado({ ...comunicado, mensagem: e.target.value })}
+                className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="Escreva o comunicado"
+              />
+            </div>
+            <Input
+              id="comunicado-url"
+              label="URL (opcional)"
+              name="url"
+              value={comunicado.url}
+              onChange={(e) => setComunicado({ ...comunicado, url: e.target.value })}
+              placeholder="/"
+            />
+            <Button type="submit" loading={enviando === "geral"} size="sm">
+              Enviar para todos
+            </Button>
+          </div>
+        </form>
+
+        <form onSubmit={enviarParaLoja} className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5">
+          <h2 className="text-base font-semibold text-neutral-900">Notificar loja específica</h2>
+          <p className="mt-1 text-sm text-neutral-600">A notificação é entregue ao vendedor responsável pela loja.</p>
+          <div className="mt-4 space-y-3">
+            <div>
+              <label htmlFor="notificacao-loja" className="mb-1 block text-sm font-medium text-neutral-700">Loja</label>
+              <select
+                id="notificacao-loja"
+                name="lojaId"
+                value={notificacaoLoja.lojaId}
+                onChange={(e) => setNotificacaoLoja({ ...notificacaoLoja, lojaId: e.target.value })}
+                className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="">Selecione uma loja</option>
+                {lojas.map((loja) => (
+                  <option key={loja.id} value={loja.id}>{loja.nome}</option>
+                ))}
+              </select>
+            </div>
+            <Input
+              id="notificacao-loja-titulo"
+              label="Título"
+              name="tituloLoja"
+              value={notificacaoLoja.titulo}
+              onChange={(e) => setNotificacaoLoja({ ...notificacaoLoja, titulo: e.target.value })}
+              placeholder="Ex.: Atualização para sua loja"
+            />
+            <div>
+              <label htmlFor="notificacao-loja-mensagem" className="mb-1 block text-sm font-medium text-neutral-700">Mensagem</label>
+              <textarea
+                id="notificacao-loja-mensagem"
+                name="mensagemLoja"
+                rows={3}
+                value={notificacaoLoja.mensagem}
+                onChange={(e) => setNotificacaoLoja({ ...notificacaoLoja, mensagem: e.target.value })}
+                className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="Escreva a mensagem"
+              />
+            </div>
+            <Input
+              id="notificacao-loja-url"
+              label="URL (opcional)"
+              name="urlLoja"
+              value={notificacaoLoja.url}
+              onChange={(e) => setNotificacaoLoja({ ...notificacaoLoja, url: e.target.value })}
+              placeholder="/vendedor/dashboard"
+            />
+            <Button type="submit" loading={enviando === "loja"} size="sm">
+              Enviar notificação
+            </Button>
+          </div>
+        </form>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">

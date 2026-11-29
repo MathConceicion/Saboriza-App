@@ -36,6 +36,8 @@ using GastronomiaMarketplace.Application.Financeiro.Commands.RegistrarReembolso;
 using GastronomiaMarketplace.Application.Notificacoes.Queries.ListarNotificacoes;
 using GastronomiaMarketplace.Application.Notificacoes.Queries.ContarNaoLidas;
 using GastronomiaMarketplace.Application.Notificacoes.Commands.MarcarNotificacaoLida;
+using GastronomiaMarketplace.Application.Notificacoes.Commands.EnviarComunicadoGeral;
+using GastronomiaMarketplace.Application.Notificacoes.Commands.EnviarNotificacaoLoja;
 using GastronomiaMarketplace.Domain.Enums;
 using GastronomiaMarketplace.Infrastructure.Persistence;
 
@@ -451,6 +453,39 @@ public sealed class AdminController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("notificacoes/comunicado-geral")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> EnviarComunicadoGeral([FromBody] EnviarComunicadoDto dto, CancellationToken ct)
+    {
+        var cmd = new EnviarComunicadoGeralCommand(
+            dto.Titulo,
+            dto.Mensagem,
+            dto.Url,
+            _currentUser.UserId!.Value
+        );
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess
+            ? Ok(new { destinatarios = result.Value })
+            : BadRequest(new { error = result.Error });
+    }
+
+    [HttpPost("notificacoes/loja/{lojaId:guid}")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> EnviarNotificacaoLoja(Guid lojaId, [FromBody] EnviarComunicadoDto dto, CancellationToken ct)
+    {
+        var cmd = new EnviarNotificacaoLojaCommand(
+            lojaId,
+            dto.Titulo,
+            dto.Mensagem,
+            dto.Url,
+            _currentUser.UserId!.Value
+        );
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess
+            ? Ok(new { usuarioId = result.Value })
+            : BadRequest(new { error = result.Error });
+    }
+
     [HttpGet("notificacoes")]
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> ListarNotificacoes(
@@ -492,4 +527,5 @@ public sealed record BloquearUsuarioDto(string Motivo);
 public sealed record AlterarPapelDto(PapelUsuario Papel);
 public sealed record RecusarPagamentoAdminDto(string Motivo);
 public sealed record RegistrarReembolsoDto(string Motivo);
+public sealed record EnviarComunicadoDto(string Titulo, string Mensagem, string? Url);
 
