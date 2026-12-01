@@ -48,6 +48,18 @@ public sealed class Loja : AggregateRoot
         AtualizadoEmUtc = DateTime.UtcNow;
     }
 
+    public void Desativar()
+    {
+        Ativo = false;
+        AtualizadoEmUtc = DateTime.UtcNow;
+    }
+
+    public void Ativar()
+    {
+        Ativo = true;
+        AtualizadoEmUtc = DateTime.UtcNow;
+    }
+
     public void AtualizarPerfil(string nome, string? descricao, string? fotoUrl)
     {
         if (string.IsNullOrWhiteSpace(nome)) throw new Exceptions.RegraDeNegocioException("Nome da loja obrigatório.");
@@ -67,6 +79,29 @@ public sealed class Loja : AggregateRoot
     public void DefinirHorarioFuncionamento(string abertura, string fechamento)
     {
         var horario = ValueObjects.HorarioFuncionamento.Parse(abertura, fechamento);
+        HorarioFuncionamentoJson = horario.ToJson();
+        AtualizadoEmUtc = DateTime.UtcNow;
+    }
+
+    public void DefinirHorarioSemanal(string json)
+    {
+        var horario = ValueObjects.HorarioSemanal.FromJson(json);
+        if (horario is null) throw new Exceptions.RegraDeNegocioException("Horário semanal inválido.");
+        HorarioFuncionamentoJson = horario.ToJson();
+        AtualizadoEmUtc = DateTime.UtcNow;
+    }
+
+    public void DefinirHorarioFuncionamentoJson(string json)
+    {
+        var semanal = ValueObjects.HorarioSemanal.FromJson(json);
+        if (semanal is not null)
+        {
+            HorarioFuncionamentoJson = semanal.ToJson();
+            AtualizadoEmUtc = DateTime.UtcNow;
+            return;
+        }
+        var horario = ValueObjects.HorarioFuncionamento.FromJson(json);
+        if (horario is null) throw new Exceptions.RegraDeNegocioException("Horário de funcionamento inválido.");
         HorarioFuncionamentoJson = horario.ToJson();
         AtualizadoEmUtc = DateTime.UtcNow;
     }

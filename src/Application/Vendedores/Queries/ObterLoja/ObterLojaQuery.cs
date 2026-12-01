@@ -2,6 +2,7 @@ namespace GastronomiaMarketplace.Application.Vendedores.Queries.ObterLoja;
 
 using MediatR;
 using GastronomiaMarketplace.Application.Common.Models;
+using GastronomiaMarketplace.Domain.ValueObjects;
 
 public sealed record ObterLojaQuery(Guid LojaId) : IRequest<Result<LojaDto>>;
 
@@ -16,4 +17,5 @@ public sealed record LojaDto(
     bool Ativo,
     string? HorarioAbertura = null,
     string? HorarioFechamento = null,
-    bool? AbertoAgora = null);
+    bool? AbertoAgora = null,
+    IReadOnlyList<HorarioDiaSemanal>? HorariosSemanais = null);

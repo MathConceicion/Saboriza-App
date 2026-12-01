@@ -10,4 +10,10 @@ export const vendedorService = {
   atualizarLoja({ nome, descricao, fotoUrl, horarioAbertura, horarioFechamento }) {
     return apiClient.put("/api/vendedor/loja", { nome, descricao, fotoUrl, horarioAbertura, horarioFechamento }).then((r) => r.data)
   },
+  obterHorarios() {
+    return apiClient.get("/api/vendedor/loja/horarios").then((r) => r.data)
+  },
+  definirHorarios(lojaId, horariosJson) {
+    return apiClient.put("/api/vendedor/loja/horarios", { lojaId, horariosJson }).then((r) => r.data)
+  },
 }

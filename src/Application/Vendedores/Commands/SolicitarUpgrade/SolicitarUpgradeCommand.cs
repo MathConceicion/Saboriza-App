@@ -77,6 +77,25 @@ public sealed class SolicitarUpgradeCommandHandler : IRequestHandler<SolicitarUp
         );
         _db.Vendedores.Add(vendedor);
         usuario.PromoverParaVendedor();
+
+        var administradores = await _db.Usuarios
+            .AsNoTracking()
+            .Where(u => u.Papel == PapelUsuario.Admin && !u.IsDeleted && !u.IsBloqueado)
+            .Select(u => u.Id)
+            .ToListAsync(ct);
+        foreach (var adminId in administradores)
+        {
+            _db.Notificacoes.Add(new Notificacao(
+                "Nova loja cadastrada",
+                $"{usuario.NomeCompleto} solicitou a criação da loja {vendedor.NomeLoja}.",
+                TipoNotificacao.SolicitacaoLoja,
+                adminId,
+                "/admin/solicitacoes-lojas",
+                "Vendedor",
+                vendedor.Id.ToString()
+            ));
+        }
+
         await _db.SaveChangesAsync(ct);
         return Result<Guid>.Success(vendedor.Id);
     }

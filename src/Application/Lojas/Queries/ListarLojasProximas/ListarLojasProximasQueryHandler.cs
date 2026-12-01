@@ -52,7 +52,7 @@ public sealed class ListarLojasProximasQueryHandler : IRequestHandler<ListarLoja
         var agoraUtc = _clock.UtcNow;
         var items = raw.Select(x =>
         {
-            var horario = HorarioHelper.ExtrairHorario(x.HorarioFuncionamentoJson);
+            var horario = HorarioHelper.ExtrairHorario(x.HorarioFuncionamentoJson, agoraUtc);
             return new LojaProximaDto(
                 x.Id,
                 x.Nome,
@@ -65,7 +65,8 @@ public sealed class ListarLojasProximasQueryHandler : IRequestHandler<ListarLoja
                 x.FotoUrl,
                 x.Descricao,
                 horario?.Abertura,
-                horario?.Fechamento);
+                horario?.Fechamento,
+                HorarioHelper.ExtrairHorariosSemanais(x.HorarioFuncionamentoJson));
         }).ToList();
         return new PaginatedList<LojaProximaDto>(items, total, request.Pagina, request.TamanhoPagina);
     }

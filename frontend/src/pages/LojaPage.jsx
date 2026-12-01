@@ -10,9 +10,9 @@ import { Sheet } from "../components/ui/Sheet"
 import { Skeleton } from "../components/ui/Skeleton"
 import { EmptyState } from "../components/ui/EmptyState"
 import { Button } from "../components/ui/Button"
-import { BackButton } from "../components/ui/BackButton"
 import { imagemFallback } from "../lib/imagens"
 import { formatPreco } from "../lib/formatters"
+import { formatarHorariosSemanais } from "../lib/horarios"
 import { mensagemPorStatus } from "../lib/apiErrors"
 
 export default function LojaPage() {
@@ -76,9 +76,10 @@ export default function LojaPage() {
     showToast("Carrinho trocado para esta loja", "success")
   }
 
+  const resumoSemanal = formatarHorariosSemanais(loja?.horariosSemanais)
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <BackButton onClick={() => navigate("/buscar")} />
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <h1 className="text-2xl font-bold">{loja?.nome ?? "Cardápio"}</h1>
         {loja?.abertoAgora === true ? <span className="bg-success/10 text-success text-xs font-bold rounded-full px-2 py-0.5">Aberto agora</span> : null}
@@ -86,12 +87,12 @@ export default function LojaPage() {
       </div>
       <p className="text-sm text-neutral-600 mb-6">
         {loja ? `${loja.categoria} • ${loja.endereco}` : `Loja ${String(lojaId).slice(0, 8)}`}
-        {loja?.horarioAbertura && loja?.horarioFechamento ? ` • ${loja.horarioAbertura} às ${loja.horarioFechamento}` : null}
+        {resumoSemanal ? ` • ${resumoSemanal}` : loja?.horarioAbertura && loja?.horarioFechamento ? ` • ${loja.horarioAbertura} às ${loja.horarioFechamento}` : null}
       </p>
       {loading ? <Skeleton variant="card" /> : null}
       {!loading && erro ? (
-        <div className="bg-danger/10 text-danger border border-danger rounded-lg p-3 text-sm mb-4 flex items-center justify-between">
-          <span>{erro}</span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger bg-danger/10 p-3 text-sm">
+          <span className="min-w-0 flex-1">{erro}</span>
           <Button size="sm" variant="ghost" onClick={carregar}>Tentar novamente</Button>
         </div>
       ) : null}
@@ -105,7 +106,7 @@ export default function LojaPage() {
           </div>
           <div className="hidden lg:block">
             <div className="sticky top-20">
-              <CartSidebar onFinalizar={() => navigate("/checkout")} />
+              <CartSidebar lojaFechada={loja?.abertoAgora === false} onFinalizar={() => navigate("/checkout")} />
             </div>
           </div>
         </div>
@@ -116,7 +117,7 @@ export default function LojaPage() {
         </div>
       ) : null}
       <Sheet open={carrinhoAberto} onClose={() => setCarrinhoAberto(false)} side="bottom" title="Meu carrinho">
-        <CartSidebar onFinalizar={() => { setCarrinhoAberto(false); navigate("/checkout") }} />
+        <CartSidebar lojaFechada={loja?.abertoAgora === false} onFinalizar={() => { setCarrinhoAberto(false); navigate("/checkout") }} />
       </Sheet>
       <Modal open={Boolean(conflito)} onClose={() => setConflito(null)} title="Trocar de loja?">
         <p className="text-sm text-neutral-600">Seu carrinho tem itens de outra loja. Confirmar esvazia o carrinho e adiciona {conflito?.nome}.</p>

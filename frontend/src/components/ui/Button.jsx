@@ -6,6 +6,7 @@ const variantClasses = {
   secondary: "bg-secondary text-primary border border-primary hover:bg-secondary-dark",
   ghost: "bg-transparent text-primary hover:bg-primary/10",
   danger: "bg-danger text-white hover:bg-danger-dark",
+  success: "bg-success text-white hover:bg-green-800",
 }
 
 const sizeClasses = {
@@ -23,7 +24,7 @@ export const Button = forwardRef(function Button(
       ref={ref}
       disabled={disabled || loading}
       className={[
-        "inline-flex items-center justify-center rounded-xl font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2",
+        "inline-flex items-center justify-center rounded-xl font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
         variantClasses[variant],
         sizeClasses[size],
         fullWidth ? "w-full" : "",
@@ -37,7 +38,7 @@ export const Button = forwardRef(function Button(
 })
 
 Button.propTypes = {
-  variant: PropTypes.oneOf(["primary", "secondary", "ghost", "danger"]),
+  variant: PropTypes.oneOf(["primary", "secondary", "ghost", "danger", "success"]),
   size: PropTypes.oneOf(["sm", "md", "lg"]),
   loading: PropTypes.bool,
   fullWidth: PropTypes.bool,

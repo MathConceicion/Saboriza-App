@@ -5,7 +5,6 @@ const UiContext = createContext(null)
 
 export function UiProvider({ children }) {
   const [toast, setToast] = useState(null)
-  const [modal, setModal] = useState(null)
 
   function showToast(message, type = "success") {
     setToast({ message, type })
@@ -13,7 +12,7 @@ export function UiProvider({ children }) {
   }
 
   return (
-    <UiContext.Provider value={{ toast, showToast, modal, setModal }}>
+    <UiContext.Provider value={{ toast, showToast }}>
       {children}
     </UiContext.Provider>
   )

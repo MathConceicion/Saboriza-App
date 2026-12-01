@@ -1,7 +1,80 @@
 # Próximos Passos — Saboriza Marketplace
 
 Data: 2026-10-30
+Atualizado em: 2026-11-27 com o roteiro de validação no Docker
 Base: auditoria completa registrada em `ESTADO_ATUAL.md` e `PROGRESSO_CONTINUACAO.md`
+
+## Passo imediato (2026-11-27) — validar no Docker
+
+As funcionalidades de admin, solicitações e financeiro estão implementadas, mas **as duas migrations novas ainda não foram aplicadas em banco real**. Sem elas, os endpoints de solicitações e financeiro falham com `relation "Solicitacoes" does not exist` ou equivalente.
+
+### 1. Subir a stack e aplicar as migrations
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Preencha `JWT_SECRET_KEY` (mínimo 32 caracteres). Depois:
+
+```powershell
+docker compose up -d --build
+dotnet tool install --global dotnet-ef
+dotnet ef database update --project src/Infrastructure --startup-project src/WebAPI
+```
+
+O `dotnet ef` usa o design-time factory com `localhost:5433`, `postgres/postgres`, compatível com o compose. Se preferir aplicar via API, altere `ApplyMigrations` para `"true"` no `docker-compose.yml` e rode `docker compose up -d --build webapi`; depois reverta a alteração.
+
+Confira:
+
+```powershell
+@'
+SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 5;
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'public' AND table_name IN ('Solicitacoes', 'Pagamentos', 'Reembolsos');
+'@ | docker exec -i saboriza-postgres psql -U postgres -d gastronomia
+
+Invoke-WebRequest -UseBasicParsing http://localhost:5178/health
+```
+
+### 2. Garantir um usuário Admin
+
+Volumes antigos podem já ter administradores. Em banco novo, registre um usuário em `http://localhost:5173/registro` e promova-o; depois faça logout e login para o JWT receber a role `Admin`:
+
+```powershell
+docker exec -it saboriza-postgres psql -U postgres -d gastronomia -c "UPDATE \"Usuarios\" SET \"Papel\" = 3, \"AtualizadoEmUtc\" = now() WHERE lower(\"Email\") = 'seu@email.com';"
+```
+
+Use um usuário de teste para os fluxos destrutivos.
+
+### 3. Checklist funcional
+
+| Funcionalidade | Onde testar | Resultado esperado |
+|---|---|---|
+| Faturamento total e por loja | `/admin/relatorios`, escolher período | Resumo e tabela por loja preenchidos |
+| Exportação de relatório | Botão "Exportar CSV" em `/admin/relatorios` | Download de `faturamento-*.csv` com `;` e valores em pt-BR |
+| MRR e ARR | `/admin/financeiro` | MRR = comissões de pedidos finalizados nos últimos 30 dias; ARR = MRR × 12 |
+| Pagamentos recebidos/pendentes | Fazer pedido como Cliente e simular PIX; ver `/admin/financeiro` | Pedido novo cria pagamento pendente; PIX muda para recebido |
+| Pagamentos recusados | "Recusar" em um pagamento pendente em `/admin/financeiro` | Status muda para Recusado com motivo |
+| Reembolsos | "Reembolsar" em um pagamento recebido | Status muda para Reembolsado e aparece transação do tipo Reembolso |
+| Histórico de transações | Filtros de status e busca em `/admin/financeiro` | Lista pagamentos e reembolsos com data, valor e cliente |
+| Solicitações de criação de loja | `/vender` como Cliente, depois `/admin/solicitacoes-lojas` | Solicitação pendente aparece e pode ser aprovada/recusada |
+| Notificação de nova loja | Após `/vender`, abrir `/admin/notificacoes` | Notificação "Nova loja cadastrada" do tipo Solicitação |
+| Solicitações gerais | `/solicitacoes` como Cliente; `/admin/solicitacoes` como Admin | Criar, aprovar/recusar e ver motivo/data da decisão |
+| Exclusão de conta por solicitação | Aprovar solicitação do tipo "Exclusão de conta" em `/admin/solicitacoes` | Usuário de teste é anonimizado e consentimentos revogados |
+| Alterar permissões | `/admin/usuarios`, promover/rebaixar usuário de teste | Botão de confirmação; após novo login as roles mudam |
+| Cancelamento de pedido | `/meus-pedidos`, cancelar pedido em andamento | Status Cancelado, estoque estornado e item da agenda cancelado |
+| Detalhes e exclusão de loja | `/admin/lojas`, "Detalhes" e "Excluir" | Modal de detalhes; exclusão pede confirmação e bloqueia lojas com pedidos ativos |
+| Lojas por usuário | `/admin/usuarios`, botão "Lojas (n)" | Modal lista as lojas reais do usuário |
+
+### 4. Se algo falhar
+
+- `relation ... does not exist`: rode novamente `dotnet ef database update`.
+- `403` no painel admin: role do JWT está antiga; faça logout e login.
+- Mudanças no frontend não aparecem: `docker compose up -d --build frontend` (o `VITE_API_URL` é usado no build).
+- Falha de login: confirme `JWT_SECRET_KEY` no `.env` e rebuild do `webapi`.
+- Aprovar exclusão de conta com pedidos ativos é recusado de propósito: cancele/finalize os pedidos do usuário de teste primeiro.
+
+Concluído este checklist, retome a ordem P0 abaixo: os riscos de segurança e LGPD **não** foram resolvidos pelas novas funcionalidades.
 
 ## Regra de Prioridade
 

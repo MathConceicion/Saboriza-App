@@ -28,6 +28,8 @@ public sealed class ProdutoConfiguration : IEntityTypeConfiguration<Produto>
             .IsConcurrencyToken();
         b.HasOne(p => p.Loja).WithMany().HasForeignKey(p => p.LojaId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(p => p.LojaId);
+        b.HasIndex(p => new { p.LojaId, p.Ativo, p.Aprovado });
+        b.HasIndex(p => p.Nome);
         b.HasQueryFilter(p => !p.IsDeleted);
     }
 }

@@ -8,9 +8,12 @@ using GastronomiaMarketplace.Application.Agenda.Queries.ListarAgendaDoDia;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Pedidos.Queries.ListarPendentes;
 using GastronomiaMarketplace.Application.Vendedores.Commands.AtualizarLoja;
+using GastronomiaMarketplace.Application.Vendedores.Commands.DefinirHorarioSemanal;
 using GastronomiaMarketplace.Application.Vendedores.Queries.ObterLoja;
+using GastronomiaMarketplace.Application.Vendedores.Queries.ObterHorarioSemanal;
 using GastronomiaMarketplace.Application.Vendedores.Commands.SolicitarUpgrade;
 using GastronomiaMarketplace.Domain.Enums;
+using GastronomiaMarketplace.WebAPI.Policies;
 
 [ApiController]
 [Route("api/vendedor")]
@@ -62,6 +65,37 @@ public sealed class VendedorController : ControllerBase
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
     }
 
+    [HttpGet("loja/horarios")]
+    [Authorize(Policy = "VendedorAprovado")]
+    public async Task<IActionResult> ObterHorarios([FromServices] IAuthorizationService autorizacao, CancellationToken ct)
+    {
+        if (_currentUser.LojaId is null && !_currentUser.IsAdmin) return BadRequest(new { error = "Vendedor sem loja vinculada." });
+        var lojaId = _currentUser.LojaId ?? Guid.Empty;
+        if (!await AutorizarLojaAsync(autorizacao, lojaId)) return Forbid();
+        var query = new ObterHorarioSemanalQuery(lojaId, _currentUser.UserId ?? Guid.Empty, _currentUser.VendorId, _currentUser.IsAdmin);
+        var result = await _mediator.Send(query, ct);
+        return result.IsSuccess ? Ok(result.Value) : NotFound(new { error = result.Error });
+    }
+
+    [HttpPut("loja/horarios")]
+    [Authorize(Policy = "VendedorAprovado")]
+    public async Task<IActionResult> DefinirHorarios([FromBody] DefinirHorariosDto dto, [FromServices] IAuthorizationService autorizacao, CancellationToken ct)
+    {
+        if (_currentUser.LojaId is null && !_currentUser.IsAdmin) return BadRequest(new { error = "Vendedor sem loja vinculada." });
+        var lojaId = _currentUser.LojaId ?? dto.LojaId ?? Guid.Empty;
+        if (lojaId == Guid.Empty) return BadRequest(new { error = "Informe a loja." });
+        if (!await AutorizarLojaAsync(autorizacao, lojaId)) return Forbid();
+        var cmd = new DefinirHorarioSemanalCommand(lojaId, _currentUser.UserId ?? Guid.Empty, _currentUser.VendorId, _currentUser.IsAdmin, dto.HorariosJson ?? string.Empty);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? Ok(new { lojaId = result.Value }) : BadRequest(new { error = result.Error });
+    }
+
+    private async Task<bool> AutorizarLojaAsync(IAuthorizationService autorizacao, Guid lojaId)
+    {
+        var recurso = new LojaResource(lojaId, _currentUser.VendorId ?? Guid.Empty);
+        return (await autorizacao.AuthorizeAsync(User, recurso, "VendorOwnerOrAdmin")).Succeeded;
+    }
+
     [HttpGet("agenda")]
     [Authorize(Policy = "VendedorAprovado")]
     public async Task<IActionResult> ListarAgenda([FromQuery] DateTime? data, [FromQuery] StatusPedido? status, CancellationToken ct)
@@ -92,3 +126,4 @@ public sealed class VendedorController : ControllerBase
 public sealed record SolicitarUpgradeDto(string NomeLoja, Guid CategoriaLojaId, string EnderecoComercial, string Cep, string Telefone, string? Cnpj, string? FotoUrl, string? HorarioAbertura = null, string? HorarioFechamento = null);
 public sealed record AtualizarLojaDto(string Nome, string? Descricao, string? FotoUrl, string? HorarioAbertura = null, string? HorarioFechamento = null);
 public sealed record AvancarDto(string NovoStatus);
+public sealed record DefinirHorariosDto(string? HorariosJson, Guid? LojaId = null);

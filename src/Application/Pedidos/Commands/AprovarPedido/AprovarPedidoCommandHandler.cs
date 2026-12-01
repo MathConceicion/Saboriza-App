@@ -3,6 +3,7 @@ namespace GastronomiaMarketplace.Application.Pedidos.Commands.AprovarPedido;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using GastronomiaMarketplace.Application.Common.Exceptions;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Common.Models;
 using GastronomiaMarketplace.Domain.Entities;
@@ -83,12 +84,12 @@ public sealed class AprovarPedidoCommandHandler : IRequestHandler<AprovarPedidoC
         catch (DbUpdateConcurrencyException ex)
         {
             _logger.LogWarning(ex, "Conflito de concorrência ao aprovar pedido {PedidoId}", request.PedidoId);
-            return Result<Guid>.Failure("Conflito de concorrência: estoque foi modificado por outro processo. Tente novamente.");
+            throw new ConflitoException("Conflito de concorrência: estoque foi modificado por outro processo. Tente novamente.");
         }
         catch (DbUpdateException ex) when (ex.InnerException != null && ex.InnerException.Message.Contains("IX_ItensAgenda_PedidoId"))
         {
             _logger.LogWarning(ex, "Pedido {PedidoId} já inserido na agenda por requisição concorrente", request.PedidoId);
-            return Result<Guid>.Failure("Pedido já foi aprovado por outro processo.");
+            throw new ConflitoException("Pedido já foi aprovado por outro processo.");
         }
 
         _logger.LogInformation("Pedido {PedidoId} aprovado e inserido na agenda {AgendaId} por {Ator}", pedido.Id, itemAgenda.Id, request.AtorUsuarioId);

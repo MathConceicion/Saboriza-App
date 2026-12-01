@@ -46,6 +46,12 @@ public sealed class ExceptionHandlingMiddleware
             ctx.Response.StatusCode = (int)HttpStatusCode.Forbidden;
             await ctx.Response.WriteAsJsonAsync(new { error = ex.Message });
         }
+        catch (ConflitoException ex)
+        {
+            _logger.LogWarning(ex, "Conflito de negócio");
+            ctx.Response.StatusCode = (int)HttpStatusCode.Conflict;
+            await ctx.Response.WriteAsJsonAsync(new { error = ex.Message });
+        }
         catch (DbUpdateConcurrencyException ex)
         {
             _logger.LogWarning(ex, "Conflito de concorrência");

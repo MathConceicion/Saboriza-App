@@ -1,231 +1,75 @@
 # Progresso Atual — Para Continuação
 
-Data: 2026-10-30
-Sessão: auditoria completa e atualização dos documentos de estado
-Branch: local, sem repositório Git inicializado
-Responsável: auditoria assistida por IA
+Data: 2026-11-27
+Branch: `feature/painel-administrativo`
+Último commit: `55082d2` — `feat: detalhes e exclusao de lojas e consulta de lojas por usuario no admin`
+Responsável: implementação assistida por IA
 
-## 1. Objetivo da Sessão
+## 1. Objetivo desta sessão
 
-Verificar se o projeto Saboriza Marketplace está em conformidade com `AGENTS.md` e com os 8 documentos de `docs/`, identificar divergências reais e substituir os três READMEs de estado desatualizados por um retrato fiel do código, banco, runtime, frontend e segurança.
+Atender ao pedido de completar o painel administrativo e as funcionalidades financeiras/solicitações do projeto final do curso. O trabalho foi dividido em três frentes, todas implementadas.
 
-Resultado: auditoria concluída. Os documentos `ESTADO_ATUAL.md`, `PROGRESSO_CONTINUACAO.md` e `PROXIMOS_PASSOS.md` foram reescritos com data de 2026-10-30. Nenhum código de aplicação foi alterado.
+## 2. O que foi feito
 
-## 2. Escopo Auditado
+### Frente 1 — Painel administrativo e lojas (commitada em `55082d2`)
 
-Backend:
+- Detalhes completos da loja no admin: endpoint `GET /api/admin/lojas/{id}` e modal na lista de lojas.
+- Exclusão de loja com confirmação: `DELETE /api/admin/lojas/{id}` (soft delete da loja e dos produtos, bloqueio se houver pedidos em andamento).
+- Consulta de lojas por usuário: `GET /api/admin/usuarios/{id}/lojas` e modal "Lojas (n)" na lista de usuários.
+- Correção da contagem de lojas por usuário para ignorar lojas excluídas.
+- Ajustes de busca com debounce, loading e responsividade nas páginas admin.
 
-- `src/Domain`, `src/Application`, `src/Infrastructure` e `src/WebAPI`.
-- Controllers, handlers, validators, policies, middlewares, interceptors, token, DataProtection e rate limiting.
-- Projetos e referências de pacotes.
-- Migrations e snapshot do EF Core.
+### Frente 2 — Permissões, cancelamento e solicitações (não commitada)
 
-Banco:
+- Alteração de papel do usuário: `PATCH /api/admin/usuarios/{id}/papel`, com regra de domínio (não permite alterar a si mesmo nem mexer com papel de vendedor) e botão com confirmação no painel.
+- Relatório financeiro roteado em `/admin/relatorios`, com período, resumo, detalhamento por loja e exportação CSV via `GET /api/admin/relatorios/faturamento/exportar`.
+- Notificação automática ao admin quando uma loja é cadastrada (`SolicitarUpgradeCommandHandler`).
+- Entidade `Solicitacao` com tipos: alteração de dados, cancelamento, exclusão de conta, suporte e aumento de limite. Fluxos:
+  - Usuário: `GET/POST /api/solicitacoes` e página `/solicitacoes`.
+  - Admin: `GET /api/admin/solicitacoes`, `PATCH /api/admin/solicitacoes/{id}/aprovar`, `PATCH /api/admin/solicitacoes/{id}/recusar` e página `/admin/solicitacoes`.
+  - Aprovação de exclusão de conta executa anonimização LGPD e revoga consentimentos.
+- Cancelamento de pedido: `POST /api/pedidos/{id}/cancelar`, com estorno de estoque, cancelamento do item da agenda, autorização por cliente/vendedor/admin e botão em "Meus pedidos".
+- Novo tipo de notificação `Solicitacao = 8`, exibido na central de notificações.
 
-- Estrutura das 13 tabelas.
-- Migrations aplicadas.
-- Índices, triggers, constraints e extensões.
-- Contagens e amostras de dados.
-- Auditoria de dados sensíveis em `AuditLogs`.
-- Consentimentos LGPD.
+### Frente 3 — Financeiro (não commitada)
 
-Frontend:
+- Entidades `Pagamento` e `Reembolso`, com status `Pendente`, `Recebido`, `Recusado` e `Reembolsado`.
+- Todo pedido criado gera um pagamento pendente. O PIX fictício foi movido do controller para `SimularPagamentoPixCommand` e confirma o pagamento na mesma transação.
+- Métricas: `GET /api/admin/financeiro/metricas` retorna MRR, ARR, totais e quantidades por status de pagamento. Definição adotada: MRR = comissões dos pedidos finalizados nos últimos 30 dias; ARR = MRR × 12 (não há assinaturas no domínio).
+- Histórico de transações: `GET /api/admin/financeiro/transacoes`, com `PATCH /api/admin/financeiro/pagamentos/{id}/recusar` e `POST /api/admin/financeiro/pagamentos/{id}/reembolso`.
+- Página `/admin/financeiro`, rota no menu lateral e serviço `financeiroAdmin.service.js`.
 
-- Rotas, contexts, services e apiClient.
-- Uso de cookies, `localStorage` e CSRF.
-- Build de produção e lint.
-- README e configuração de Vite/Docker.
+### Migrations criadas
 
-Runtime:
+1. `20261127223517_Solicitacoes` — tabela `Solicitacoes` com CHECKs de tipo/status.
+2. `20261127225522_PagamentosEReembolsos` — tabelas `Pagamentos` (índice único por pedido) e `Reembolsos`.
 
-- Containers Docker e health checks.
-- Endpoints públicos de smoke test.
-- Configuração do `docker-compose.yml`.
+`dotnet ef migrations has-pending-model-changes` confirma que o modelo está sincronizado.
 
-## 3. O Que Foi Executado
+## 3. Estado do código
 
-Comandos:
+- `dotnet build GastronomiaMarketplace.sln -t:Rebuild`: 0 erros. Avisos restantes são pré-existentes (`ViaCepService` CS8602/CS8604 e vulnerabilidades NuGet `NU1902`, `NU1903`, `NU1904`, `NU1510`).
+- `dotnet test GastronomiaMarketplace.sln`: sem projeto de testes, nenhum teste executado.
+- `npm run build --prefix frontend`: concluído (172 módulos).
+- `npm run lint --prefix frontend`: 0 erros; avisos de `set-state-in-effect`/`exhaustive-deps` no padrão já usado pelas páginas existentes.
+- Nenhum comentário `//` escrito à mão nos arquivos novos; apenas os comentários autogerados pelo EF Core nas migrations.
+- Docker indisponível neste ambiente: não foi possível smoke test nem aplicar as migrations em banco real.
 
-```powershell
-dotnet build GastronomiaMarketplace.sln -v:m
-dotnet test GastronomiaMarketplace.sln -v:q
-npm run build --prefix frontend
-npm run lint --prefix frontend
-docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-Invoke-WebRequest -UseBasicParsing http://localhost:5178/health
-Invoke-WebRequest -UseBasicParsing http://localhost:5178/api/categorias
-Invoke-WebRequest -UseBasicParsing "http://localhost:5178/api/lojas/proximas?cep=01310-100"
-Invoke-WebRequest -UseBasicParsing http://localhost:5173/
-```
+## 4. O que falta fazer
 
-Consultas psql:
+1. **Imediato:** executar o roteiro de testes no Docker descrito em `PROXIMOS_PASSOS.md` (aplicar as duas migrations novas, fazer login com Admin e percorrer as telas/endpoints).
+2. **Segurança/P0:** os achados de `ESTADO_ATUAL.md` continuam em aberto — vazamento de dados sensíveis em `AuditLogs`, consentimento LGPD, RBAC de Admin em endpoints de vendedor, isolamento de produtos por loja, dependências vulneráveis, refresh token e CSRF. As novas funcionalidades não corrigem esses riscos.
+3. **Testes automatizados:** criar projeto xUnit + Testcontainers.PostgreSql e cobrir RBAC, concorrência `xmin`, PIX, LGPD e os novos fluxos financeiros/de solicitações.
+4. **Commit:** as frentes 2 e 3 estão no working tree; revisar `git status`/`git diff` e commitar após a validação no Docker.
 
-- `__EFMigrationsHistory`.
-- `information_schema.tables`.
-- `information_schema.columns`.
-- `pg_constraint` com `contype='c'`.
-- `pg_trigger`.
-- Contagens de usuários, vendedores, lojas, produtos, pedidos, agenda, auditoria e consentimentos.
-- Busca textual em `AuditLogs.ValoresNovosJson` por `SenhaHash`, `AlergiasSeveras` e `RestricoesAlimentares`.
-- Busca de usuários com dados de saúde e contagem de consentimentos por usuário.
-
-Inspeção de código:
-
-- `Program.cs`.
-- `AuthController`, `PedidosController`, `ProdutosController`, `VendedorController`, `AdminController`, `UsuariosController`, `UploadsController` e `CatalogoController`.
-- `CriarPedidoCommandHandler`, `AprovarPedidoCommandHandler`, `CriarProdutoCommandHandler`, `EditarProdutoCommandHandler` e `AtualizarLojaCommandHandler`.
-- `TokenService`, `CurrentUser` e `AuditableEntityInterceptor`.
-- `SecurityHeadersMiddleware` e `ExceptionHandlingMiddleware`.
-- `UploadImagemService` e `HtmlSanitizerService`.
-- `frontend/src/routes/index.jsx`, `AuthContext.jsx`, `apiClient.js` e `package.json`.
-- `docker-compose.yml`, `nginx.conf`, `appsettings.json` e `.env.example`.
-
-## 4. Resultados da Auditoria
-
-Build e lint:
-
-- `dotnet build`: 0 erros, 12 warnings.
-- `npm run build`: 145 módulos, build concluído.
-- `npm run lint`: 0 erros, 27 warnings.
-- `dotnet test`: nenhum projeto de teste encontrado.
-
-Runtime:
-
-- Três containers saudáveis.
-- Health check 200.
-- Categorias 200.
-- Lojas próximas 200.
-- Frontend 200.
-
-Banco:
-
-- Migrations `Initial`, `FotoLoja` e `HorarioVendedor` aplicadas.
-- 33 usuários, 5 Admins.
-- 15 vendedores e 15 lojas, todos aprovados.
-- 21 produtos, todos aprovados.
-- 17 pedidos.
-- 8 itens de agenda.
-- 259 audit logs.
-- 0 consentimentos LGPD.
-
-## 5. Achados Críticos
-
-1. `AuditLogs` contém dados sensíveis em texto claro.
-   - 40 registros de `Usuario` contêm `SenhaHash`.
-   - 40 registros contêm campos de saúde.
-   - Pelo menos 1 registro contém alergias, restrições e observações preenchidas.
-   - Origem: `AuditableEntityInterceptor` serializa todas as propriedades alteradas.
-   - O endpoint `GET /api/admin/audit-logs` devolve o JSON bruto.
-
-2. LGPD sem consentimento.
-   - `ConsentimentosLgpd` tem 0 registros.
-   - Existe usuário com dados de saúde e 0 consentimentos.
-   - Não existe endpoint para conceder consentimento; apenas revogar.
-   - `ConsentimentoLgpd.Conceder` não é utilizado.
-
-3. RBAC de Admin.
-   - `VendedorAprovado` exige a role `Vendedor`.
-   - Admin puro tem roles `Cliente` e `Admin`.
-   - Admin recebe 403 nos endpoints de vendedor.
-   - A matriz de `docs/auth_roles.md` prevê acesso total do Admin.
-
-4. Isolamento entre lojas.
-   - `CriarPedido` não valida que cada produto pertence à loja do pedido.
-   - Também não valida loja ativa/aprovada.
-   - Produto de outra loja pode entrar no pedido.
-
-5. Integridade de dados.
-   - Nenhum CHECK constraint de negócio no banco.
-   - `Produto` aceita preço e estoque negativos.
-   - `ItemPedido` aceita quantidade negativa.
-   - `CriarProduto` não valida preço ou estoque.
-   - `CriarPedido` não valida quantidade positiva.
-
-6. Vulnerabilidades de dependências.
-   - `Microsoft.AspNetCore.DataProtection 10.0.0`: crítica.
-   - `System.Security.Cryptography.Pkcs 9.0.0`: alta e moderada.
-
-7. Refresh token.
-   - `AuthController.Refresh` não exige `token_type=refresh`.
-   - Access token válido pode ser usado como refresh token.
-
-8. Antiforgery.
-   - `AddAntiforgery` e `UseAntiforgery` existem.
-   - Nenhum endpoint exige validação.
-   - Frontend não envia `X-CSRF-TOKEN`.
-
-9. Segredos e configuração.
-   - `.env` no diretório de trabalho.
-   - Chaves de DataProtection em `keys/` e `src/WebAPI/keys/`.
-   - Sem `.gitignore`.
-   - `docker-compose.yml` usa senha fixa `postgres`.
-   - `ASPNETCORE_ENVIRONMENT=Development` na stack Docker.
-
-10. Concorrência.
-    - `AprovarPedidoCommandHandler` captura `DbUpdateConcurrencyException`.
-    - Retorna `Result.Failure`.
-    - Controller responde 400 em vez de 409.
-
-11. Produto autoaprovado.
-    - `CriarProdutoCommandHandler` chama `produto.Aprovar()` na criação.
-    - O fluxo documentado exige moderação do Admin.
-
-12. Arquitetura.
-    - `AdminController` concentra regras de negócio com `AppDbContext`.
-    - `PedidosController.SimularPix` também executa regra de negócio no controller.
-    - `UsuariosController.Revogar` resolve `IAppDbContext` diretamente do `RequestServices`.
-    - `RegraDeNegocioException` não é mapeada no middleware e vira 500.
-
-## 6. O Que Não Foi Feito
-
-- Nenhuma correção de código de aplicação.
-- Nenhuma migration nova.
-- Nenhum teste automatizado criado.
-- Nenhuma redefinição de senha, rotação de chave ou limpeza de `AuditLogs`.
-- Nenhum fluxo autenticado completo foi reexecutado por falta de credenciais de teste documentadas.
-- Os fluxos E2E descritos em 2026-09-17 não foram revalidados nesta sessão.
-- Nenhum commit ou push, pois não existe repositório Git.
-
-## 7. Estado de Execução
-
-- `saboriza-webapi`: healthy, `http://localhost:5178`.
-- `saboriza-postgres`: healthy, `localhost:5433`.
-- `saboriza-frontend`: healthy, `http://localhost:5173`.
-- Banco com dados de demonstração e schema aplicado.
-- Build e lint executáveis.
-- Documentos de estado atualizados.
-
-## 8. Próxima Tarefa
-
-Seguir `PROXIMOS_PASSOS.md`, começando por:
-
-1. Conter o vazamento em `AuditLogs` e definir tratamento dos registros existentes.
-2. Implementar concessão de consentimento LGPD e impedir dados de saúde sem consentimento.
-3. Corrigir RBAC de Admin e isolamento de produtos por loja.
-4. Atualizar dependências vulneráveis.
-5. Criar CHECK constraints e validators.
-6. Corrigir refresh token, CSRF e conflito 409.
-7. Criar projeto de testes e validar a matriz RBAC, LGPD, XSS e concorrência.
-
-## 9. Comandos Úteis
+## 5. Comandos úteis
 
 ```powershell
 dotnet build GastronomiaMarketplace.sln
+dotnet test GastronomiaMarketplace.sln
 npm run build --prefix frontend
 npm run lint --prefix frontend
+docker compose up -d --build
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 Invoke-WebRequest -UseBasicParsing http://localhost:5178/health
 ```
-
-Consulta ao banco:
-
-```powershell
-@'
-SELECT count(*) FROM "AuditLogs";
-SELECT count(*) FROM "ConsentimentosLgpd";
-'@ | docker exec -i saboriza-postgres psql -U postgres -d gastronomia
-```
-
-## 10. Observação Histórica
-
-A sessão de 2026-09-17 registrou conformidade e fluxos E2E aprovados. A auditoria de 2026-10-30 não revalidou todos esses fluxos e encontrou divergências novas, principalmente em LGPD, RBAC, isolamento de pedidos, constraints e dependências. O estado de 2026-09-17 deve ser tratado como histórico, não como garantia atual.

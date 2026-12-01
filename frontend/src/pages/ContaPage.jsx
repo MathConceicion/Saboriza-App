@@ -14,14 +14,12 @@ export default function ContaPage() {
   const navigate = useNavigate()
   const { user, setSession, clearSession } = useAuth()
   const { showToast } = useUi()
-  const [erro, setErro] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const [tipo, setTipo] = useState("DadosSaude")
   const [motivo, setMotivo] = useState("")
   const [confirmando, setConfirmando] = useState(false)
 
   async function handleExportar() {
-    setErro(null)
     setOcupado(true)
     try {
       const blob = await usuariosService.exportarDados(user.id)
@@ -34,7 +32,6 @@ export default function ContaPage() {
       showToast("Arquivo de portabilidade baixado", "success")
     } catch (e) {
       const msg = mensagemPorStatus(e, "Não foi possível exportar seus dados.")
-      setErro(msg)
       showToast(msg, "danger")
     } finally {
       setOcupado(false)
@@ -42,7 +39,6 @@ export default function ContaPage() {
   }
 
   async function handleRevogarConsentimento() {
-    setErro(null)
     setOcupado(true)
     try {
       await usuariosService.revogarConsentimento(tipo, motivo || null)
@@ -50,7 +46,6 @@ export default function ContaPage() {
       setMotivo("")
     } catch (e) {
       const msg = mensagemPorStatus(e, "Não foi possível revogar.")
-      setErro(msg)
       showToast(msg, "danger")
     } finally {
       setOcupado(false)
@@ -58,7 +53,6 @@ export default function ContaPage() {
   }
 
   async function handleAnonimizar() {
-    setErro(null)
     setOcupado(true)
     try {
       await usuariosService.anonimizar(user.id)
@@ -66,7 +60,6 @@ export default function ContaPage() {
       navigate("/")
     } catch (e) {
       const msg = mensagemPorStatus(e, "Não foi possível anonimizar.")
-      setErro(msg)
       showToast(msg, "danger")
       setOcupado(false)
       setConfirmando(false)
@@ -95,7 +88,6 @@ export default function ContaPage() {
       </header>
 
       <main className="space-y-6">
-        {/* Dados do usuário */}
         <section>
           <Card className="p-6 md:p-8 space-y-6">
             <h2 className="font-display text-2xl font-bold tracking-tight text-neutral-900">
@@ -103,9 +95,8 @@ export default function ContaPage() {
             </h2>
 
             <div className="space-y-4">
-              {/* Nome */}
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-neutral-500">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-neutral-500">
                   <Icon name="user" className="h-5 w-5" />
                 </div>
                 <div>
@@ -116,14 +107,13 @@ export default function ContaPage() {
                 </div>
               </div>
 
-              {/* Email */}
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-neutral-500">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-neutral-500">
                   <Icon name="mail" className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm text-neutral-500">Email</p>
-                  <p className="font-medium text-neutral-900">{user?.email}</p>
+                  <p className="break-all font-medium text-neutral-900">{user?.email}</p>
                 </div>
               </div>
             </div>
@@ -143,7 +133,6 @@ export default function ContaPage() {
           </Card>
         </section>
 
-        {/* Revogar consentimento */}
         <section>
           <Card className="p-6">
             <h2 className="font-semibold text-neutral-900 mb-4">Revogar consentimento</h2>
@@ -198,12 +187,9 @@ export default function ContaPage() {
           </Card>
         </section>
 
-        {/* Zona de risco - Anonimização */}
         <section>
           <Card className="p-6 border border-danger">
-            <h2 className="font-semibold text-danger mb-3">
-              <span className="text-danger">Zona de risco</span>
-            </h2>
+            <h2 className="font-semibold text-danger mb-3">Zona de risco</h2>
 
             {!confirmando ? (
               <Button

@@ -25,6 +25,10 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ConsentimentoLgpd> ConsentimentosLgpd => Set<ConsentimentoLgpd>();
     public DbSet<ConfiguracaoGlobal> ConfiguracoesGlobais => Set<ConfiguracaoGlobal>();
+    public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
+    public DbSet<Solicitacao> Solicitacoes => Set<Solicitacao>();
+    public DbSet<Pagamento> Pagamentos => Set<Pagamento>();
+    public DbSet<Reembolso> Reembolsos => Set<Reembolso>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,6 +42,10 @@ public sealed class AppDbContext : DbContext, IAppDbContext
         modelBuilder.ApplyConfiguration(new Configurations.ConsentimentoLgpdConfiguration());
         modelBuilder.ApplyConfiguration(new Configurations.ConfiguracaoGlobalConfiguration());
         modelBuilder.ApplyConfiguration(new Configurations.PedidoConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.NotificacaoConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.SolicitacaoConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.PagamentoConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.ReembolsoConfiguration());
         if (_dpProvider is not null)
             modelBuilder.ApplyConfiguration(new Configurations.UsuarioConfiguration(_dpProvider));
         else
