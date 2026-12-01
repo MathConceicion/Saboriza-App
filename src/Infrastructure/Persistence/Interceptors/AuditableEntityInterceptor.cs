@@ -11,6 +11,17 @@ using GastronomiaMarketplace.Domain.Entities;
 
 public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
 {
+    private static readonly HashSet<string> CamposSensiveis =
+    [
+        "SenhaHash", "Cpf", "Email", "AlergiasSeveras", "RestricoesAlimentares", "ObservacoesSaude"
+    ];
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals,
+        ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles
+    };
+
     private readonly ICurrentUser _currentUser;
     private readonly IHttpContextAccessor _http;
 
@@ -42,7 +53,6 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
                 var entidadeId = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "Id")?.CurrentValue?.ToString() ?? "?";
                 var acao = entry.State.ToString().ToUpperInvariant();
                 string? antigos = null, novos = null;
-                var jsonOptions = new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals, ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles };
                 static object? NormalizeValue(object? value)
                 {
                     if (value is NetTopologySuite.Geometries.Geometry g) return g.AsText();
@@ -52,7 +62,7 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
                 {
                     var oldValues = new Dictionary<string, object?>();
                     var newValues = new Dictionary<string, object?>();
-                    foreach (var prop in entry.Properties)
+                    foreach (var prop in entry.Properties.Where(p => !CamposSensiveis.Contains(p.Metadata.Name)))
                     {
                         var original = prop.OriginalValue;
                         var current = prop.CurrentValue;
@@ -64,8 +74,8 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
                     }
                     if (oldValues.Count > 0)
                     {
-                        antigos = JsonSerializer.Serialize(oldValues, jsonOptions);
-                        novos = JsonSerializer.Serialize(newValues, jsonOptions);
+                        antigos = JsonSerializer.Serialize(oldValues, JsonOptions);
+                        novos = JsonSerializer.Serialize(newValues, JsonOptions);
                     }
                     else
                     {
@@ -74,13 +84,17 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
                 }
                 else if (entry.State == EntityState.Added)
                 {
-                    var newValues = entry.Properties.ToDictionary(p => p.Metadata.Name, p => NormalizeValue(p.CurrentValue));
-                    novos = JsonSerializer.Serialize(newValues, jsonOptions);
+                    var newValues = entry.Properties
+                        .Where(p => !CamposSensiveis.Contains(p.Metadata.Name))
+                        .ToDictionary(p => p.Metadata.Name, p => NormalizeValue(p.CurrentValue));
+                    novos = JsonSerializer.Serialize(newValues, JsonOptions);
                 }
                 else if (entry.State == EntityState.Deleted)
                 {
-                    var oldValues = entry.Properties.ToDictionary(p => p.Metadata.Name, p => NormalizeValue(p.OriginalValue));
-                    antigos = JsonSerializer.Serialize(oldValues, jsonOptions);
+                    var oldValues = entry.Properties
+                        .Where(p => !CamposSensiveis.Contains(p.Metadata.Name))
+                        .ToDictionary(p => p.Metadata.Name, p => NormalizeValue(p.OriginalValue));
+                    antigos = JsonSerializer.Serialize(oldValues, JsonOptions);
                 }
                 auditEntries.Add(new AuditLog(
                     usuarioId: usuarioId,

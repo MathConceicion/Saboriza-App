@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import PropTypes from "prop-types"
-import { useNavigate } from "react-router-dom"
 import { pedidosService } from "../services/pedidos.service"
 import { agendaService } from "../services/agenda.service"
 import { useUi } from "../context/UiContext"
@@ -10,7 +9,6 @@ import { Skeleton } from "../components/ui/Skeleton"
 import { EmptyState } from "../components/ui/EmptyState"
 import { Sheet } from "../components/ui/Sheet"
 import { Modal } from "../components/ui/Modal"
-import { BackButton } from "../components/ui/BackButton"
 import { formatPreco, formatDataHora } from "../lib/formatters"
 import { mensagemPorStatus } from "../lib/apiErrors"
 
@@ -32,11 +30,9 @@ function formatoDia(d) {
 }
 
 export default function PedidosVendedorPage() {
-  const navigate = useNavigate()
   const [aba, setAba] = useState("aprovar")
   return (
     <div>
-      <BackButton onClick={() => navigate("/vendedor/dashboard")}>Voltar</BackButton>
       <h1 className="font-display text-2xl font-bold">Pedidos</h1>
       <p className="text-sm text-neutral-600 mt-1">Aprove novos pedidos e consulte o histórico com valores.</p>
       <div className="flex gap-6 border-b border-neutral-200 mt-6 mb-8">
@@ -126,8 +122,8 @@ function AbaAprovar() {
   if (loading) return <Skeleton variant="card" />
   if (erro) {
     return (
-      <div className="bg-danger/10 text-danger border border-danger rounded-lg p-3 text-sm mb-4 flex items-center justify-between">
-        <span>{erro}</span>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger bg-danger/10 p-3 text-sm">
+        <span className="min-w-0 flex-1">{erro}</span>
         <Button size="sm" variant="ghost" onClick={carregar}>Tentar novamente</Button>
       </div>
     )
@@ -135,20 +131,20 @@ function AbaAprovar() {
   if (pendentes.length === 0) return <EmptyState titulo="Nenhum pedido pendente" descricao="Novos pedidos dos clientes aparecem aqui." />
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {pendentes.map((p) => (
-          <div key={p.pedidoId} className="bg-white rounded-xl border border-neutral-200 p-4">
-            <div className="flex items-center justify-between mb-2">
-              <strong>{p.clienteNome}</strong>
+          <div key={p.pedidoId} className="rounded-xl border border-neutral-200 bg-white p-4">
+            <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <strong className="min-w-0 truncate">{p.clienteNome}</strong>
               {p.pixSimulado ? <Badge tone="success">Pago (PIX)</Badge> : <Badge tone="warning">Aguardando pagto</Badge>}
             </div>
-            <p className="text-sm text-neutral-600">{(p.itensResumo ?? []).join(", ")}</p>
-            <div className="flex items-center justify-between mt-2 text-sm">
+            <p className="break-words text-sm text-neutral-600">{(p.itensResumo ?? []).join(", ")}</p>
+            <div className="mt-2 flex items-center justify-between text-sm">
               <span className="font-bold text-primary">{formatPreco(p.valorBruto)}</span>
               <span className="text-xs text-neutral-500">{formatDataHora(p.criadoEmUtc)}</span>
             </div>
-            <p className="font-mono text-xs text-neutral-500 mt-1">{String(p.pedidoId).slice(0, 8).toUpperCase()}</p>
-            <div className="flex gap-2 mt-3">
+            <p className="mt-1 font-mono text-xs text-neutral-500">{String(p.pedidoId).slice(0, 8).toUpperCase()}</p>
+            <div className="mt-3 flex gap-2">
               <Button size="sm" variant="danger" fullWidth onClick={() => abrirRecusa(p)}>Recusar</Button>
               <Button size="sm" fullWidth loading={aprovandoId === p.pedidoId} onClick={() => handleAprovar(p.pedidoId)}>Aprovar</Button>
             </div>
@@ -288,7 +284,7 @@ function AbaHistorico() {
       {!loading && filtrados.length === 0 ? <EmptyState titulo="Nenhum pedido" descricao="Ajuste a busca ou os filtros." /> : null}
       {!loading && filtrados.length > 0 ? (
         <div className="bg-white rounded-xl border border-neutral-200 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-neutral-200 text-left">
                 <th className="p-3">Pedido</th>

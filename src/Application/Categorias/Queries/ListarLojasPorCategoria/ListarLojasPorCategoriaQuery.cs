@@ -49,7 +49,7 @@ public sealed class ListarLojasPorCategoriaQueryHandler : IRequestHandler<Listar
             var agoraUtc = _clock.UtcNow;
             var itensComDistancia = brutoComDistancia.Select(x =>
             {
-                var horario = Common.Helpers.HorarioHelper.ExtrairHorario(x.HorarioFuncionamentoJson);
+                var horario = Common.Helpers.HorarioHelper.ExtrairHorario(x.HorarioFuncionamentoJson, agoraUtc);
                 return new LojaProximaDto(
                     x.Id,
                     x.Nome,
@@ -62,7 +62,8 @@ public sealed class ListarLojasPorCategoriaQueryHandler : IRequestHandler<Listar
                     x.FotoUrl,
                     x.Descricao,
                     horario?.Abertura,
-                    horario?.Fechamento);
+                    horario?.Fechamento,
+                    Common.Helpers.HorarioHelper.ExtrairHorariosSemanais(x.HorarioFuncionamentoJson));
             }).ToList();
             return new Common.Models.PaginatedList<LojaProximaDto>(itensComDistancia, totalComDistancia, request.Pagina, request.Tamanho);
         }
@@ -75,7 +76,7 @@ public sealed class ListarLojasPorCategoriaQueryHandler : IRequestHandler<Listar
         var agoraUtcSemDistancia = _clock.UtcNow;
         var itens = bruto.Select(l =>
         {
-            var horario = Common.Helpers.HorarioHelper.ExtrairHorario(l.HorarioFuncionamentoJson);
+            var horario = Common.Helpers.HorarioHelper.ExtrairHorario(l.HorarioFuncionamentoJson, agoraUtcSemDistancia);
             return new LojaProximaDto(
                 l.Id,
                 l.Nome,
@@ -88,7 +89,8 @@ public sealed class ListarLojasPorCategoriaQueryHandler : IRequestHandler<Listar
                 l.FotoUrl,
                 l.Descricao,
                 horario?.Abertura,
-                horario?.Fechamento);
+                horario?.Fechamento,
+                Common.Helpers.HorarioHelper.ExtrairHorariosSemanais(l.HorarioFuncionamentoJson));
         }).ToList();
         return new Common.Models.PaginatedList<LojaProximaDto>(itens, total, request.Pagina, request.Tamanho);
     }

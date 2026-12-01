@@ -9,6 +9,8 @@ using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Pedidos.Commands.AprovarPedido;
 using GastronomiaMarketplace.Application.Pedidos.Commands.CriarPedido;
 using GastronomiaMarketplace.Application.Pedidos.Commands.RecusarPedido;
+using GastronomiaMarketplace.Application.Pedidos.Commands.CancelarPedido;
+using GastronomiaMarketplace.Application.Pedidos.Commands.SimularPagamentoPix;
 using GastronomiaMarketplace.Application.Pedidos.Queries.ListarMeusPedidos;
 using GastronomiaMarketplace.Infrastructure.Persistence;
 
@@ -81,39 +83,28 @@ public sealed class PedidosController : ControllerBase
             : BadRequest(new { error = result.Error });
     }
 
+    [HttpPost("{id:guid}/cancelar")]
+    [Authorize]
+    public async Task<IActionResult> Cancelar(Guid id, [FromBody] CancelarPedidoDto dto, CancellationToken ct)
+    {
+        var cmd = new CancelarPedidoCommand(
+            id,
+            _currentUser.UserId!.Value,
+            _currentUser.VendorId,
+            _currentUser.IsAdmin,
+            dto.Motivo);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
+    }
+
     [HttpPost("{pedidoId:guid}/simular-pix")]
     [Authorize]
     [EnableRateLimiting("pix")]
     public async Task<IActionResult> SimularPix(Guid pedidoId, CancellationToken ct)
     {
-        var pedido = await _db.Pedidos.Include(p => p.Loja).FirstOrDefaultAsync(p => p.Id == pedidoId, ct);
-        if (pedido is null) return NotFound(new { error = "Pedido não encontrado." });
-        if (pedido.ClienteId != _currentUser.UserId) return Forbid();
-        if (pedido.PixSimuladoEmUtc is not null) return BadRequest(new { error = "PIX já simulado." });
-        var taxaGlobal = await _db.ConfiguracoesGlobais.AsNoTracking().FirstAsync(ct);
-        var taxa = pedido.Loja.TaxaComissaoPercentual ?? taxaGlobal.TaxaComissaoPadraoPercentual;
-        var pixPayload = GerarBrCodeFicticio(pedido.Id, pedido.ValorBruto.Valor);
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        try
-        {
-            pedido.RegistrarPagamentoPix(taxa, pixPayload);
-            await _db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-        }
-        catch
-        {
-            await tx.RollbackAsync(ct);
-            throw;
-        }
-        return Ok(new
-        {
-            pixCopiaECola = pixPayload,
-            qrCodeBase64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(pixPayload)),
-            valorBruto = pedido.ValorBruto.Valor,
-            taxaComissao = pedido.TaxaComissaoValor!.Valor,
-            valorLiquido = pedido.ValorLiquidoVendedor!.Valor,
-            status = "PAGO_FICTICIO"
-        });
+        var cmd = new SimularPagamentoPixCommand(pedidoId, _currentUser.UserId!.Value);
+        var result = await _mediator.Send(cmd, ct);
+        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { error = result.Error });
     }
 
     private async Task<bool> PodeGerenciarPedidoAsync(Guid pedidoId, CancellationToken ct)
@@ -126,15 +117,9 @@ public sealed class PedidosController : ControllerBase
         var authResult = await _auth.AuthorizeAsync(User, pedidoResource, "VendorOwnerOrAdmin");
         return authResult.Succeeded;
     }
-
-    private static string GerarBrCodeFicticio(Guid pedidoId, decimal valor)
-    {
-        var valorStr = valor.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
-        var refId = pedidoId.ToString("N")[..12].ToUpper();
-        return $"00020126580014BR.GOV.BCB.PIX0136{refId}52040000530398654{valorStr}5802BR5913GASTRONOMIA6009SAO PAULO6207{refId}6304ABCD";
-    }
 }
 
 public sealed record CriarPedidoDto(Guid LojaId, List<CriarPedidoItemInput> Itens);
 public sealed record CriarPedidoItemInput(Guid ProdutoId, int Quantidade);
 public sealed record RecusarPedidoDto(string? Motivo);
+public sealed record CancelarPedidoDto(string? Motivo);

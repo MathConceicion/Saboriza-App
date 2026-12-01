@@ -118,6 +118,7 @@ public sealed class AuthController : ControllerBase
             }, out _);
         }
         catch { return Unauthorized(new { error = "Refresh token inválido." }); }
+        if (principal.FindFirst("token_type")?.Value != "refresh") return Unauthorized(new { error = "Refresh token inválido." });
         var userIdStr = principal.FindFirst("sub")?.Value ?? principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? principal.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
         if (!Guid.TryParse(userIdStr, out var userId)) return Unauthorized(new { error = "Refresh token inválido." });
         var usuario = await _db.Usuarios.Include(u => u.Vendedor).ThenInclude(v => v!.Loja).FirstOrDefaultAsync(u => u.Id == userId, ct);

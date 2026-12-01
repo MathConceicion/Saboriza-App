@@ -186,8 +186,8 @@ export default function ProdutosPage() {
       </div>
       {loading ? <Skeleton variant="card" /> : null}
       {!loading && erro ? (
-        <div className="bg-danger/10 text-danger border border-danger rounded-lg p-3 text-sm mb-4 flex items-center justify-between">
-          <span>{erro}</span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger bg-danger/10 p-3 text-sm">
+          <span className="min-w-0 flex-1">{erro}</span>
           <Button size="sm" variant="ghost" onClick={carregar}>Tentar novamente</Button>
         </div>
       ) : null}
@@ -204,9 +204,9 @@ export default function ProdutosPage() {
                     <Icon name="x" className="h-5 w-5" />
                   </button>
                 )}
-                <div className="flex items-center gap-2 mb-2 pr-8">
-                  <h3 className="font-semibold">{p.nome}</h3>
-                  {p.ativo ? <Badge tone="success">Publicado</Badge> : <Badge tone="neutral">Pausado</Badge>}
+                <div className="mb-2 flex min-w-0 items-center gap-2 pr-8">
+                  <h3 className="min-w-0 flex-1 truncate font-semibold">{p.nome}</h3>
+                  <Badge className="shrink-0" tone={p.ativo ? "success" : "neutral"}>{p.ativo ? "Publicado" : "Pausado"}</Badge>
                 </div>
                 <p className="text-sm text-neutral-600 line-clamp-2">{p.descricao}</p>
                 <div className="flex items-center justify-between mt-3 text-sm">

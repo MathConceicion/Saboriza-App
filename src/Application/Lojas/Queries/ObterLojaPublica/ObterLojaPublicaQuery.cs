@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using GastronomiaMarketplace.Application.Common.Helpers;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Common.Models;
+using GastronomiaMarketplace.Domain.ValueObjects;
 
 public sealed record ObterLojaPublicaQuery(Guid LojaId) : IRequest<Result<LojaPublicaDto>>;
 
@@ -17,7 +18,8 @@ public sealed record LojaPublicaDto(
     string? FotoUrl,
     string? HorarioAbertura,
     string? HorarioFechamento,
-    bool? AbertoAgora);
+    bool? AbertoAgora,
+    IReadOnlyList<HorarioDiaSemanal>? HorariosSemanais = null);
 
 public sealed class ObterLojaPublicaQueryHandler : IRequestHandler<ObterLojaPublicaQuery, Result<LojaPublicaDto>>
 {
@@ -47,7 +49,8 @@ public sealed class ObterLojaPublicaQueryHandler : IRequestHandler<ObterLojaPubl
             })
             .FirstOrDefaultAsync(ct);
         if (bruto is null) return Result<LojaPublicaDto>.Failure("Loja não encontrada.");
-        var horario = HorarioHelper.ExtrairHorario(bruto.HorarioFuncionamentoJson);
+        var agoraUtc = _clock.UtcNow;
+        var horario = HorarioHelper.ExtrairHorario(bruto.HorarioFuncionamentoJson, agoraUtc);
         var dto = new LojaPublicaDto(
             bruto.Id,
             bruto.Nome,
@@ -57,7 +60,8 @@ public sealed class ObterLojaPublicaQueryHandler : IRequestHandler<ObterLojaPubl
             bruto.FotoUrl,
             horario?.Abertura,
             horario?.Fechamento,
-            HorarioHelper.AbertoAgora(bruto.HorarioFuncionamentoJson, _clock.UtcNow));
+            HorarioHelper.AbertoAgora(bruto.HorarioFuncionamentoJson, agoraUtc),
+            HorarioHelper.ExtrairHorariosSemanais(bruto.HorarioFuncionamentoJson));
         return Result<LojaPublicaDto>.Success(dto);
     }
 }

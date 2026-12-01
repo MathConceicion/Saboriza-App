@@ -44,6 +44,13 @@ public sealed class Vendedor : BaseEntity
             DefinirHorarioFuncionamentoJson(horarioFuncionamentoJson);
     }
 
+    public void DefinirEmAnalise()
+    {
+        if (Status == StatusVendedor.Aprovado || Status == StatusVendedor.Rejeitado) throw new RegraDeNegocioException($"Não é possível definir em análise a partir de {Status}.");
+        Status = StatusVendedor.EmAnalise;
+        AtualizadoEmUtc = DateTime.UtcNow;
+    }
+
     public void Aprovar()
     {
         if (Status == StatusVendedor.Aprovado) throw new RegraDeNegocioException("Vendedor já aprovado.");
@@ -53,6 +60,7 @@ public sealed class Vendedor : BaseEntity
 
     public void Rejeitar(string motivo)
     {
+        if (Status == StatusVendedor.Rejeitado) throw new RegraDeNegocioException("Vendedor já rejeitado.");
         Status = StatusVendedor.Rejeitado;
         MotivoRejeicao = motivo;
         AtualizadoEmUtc = DateTime.UtcNow;
@@ -65,8 +73,22 @@ public sealed class Vendedor : BaseEntity
         AtualizadoEmUtc = DateTime.UtcNow;
     }
 
+    public void DefinirHorarioSemanal(string json)
+    {
+        var horario = ValueObjects.HorarioSemanal.FromJson(json);
+        if (horario is null) throw new RegraDeNegocioException("Horário semanal inválido.");
+        HorarioFuncionamentoJson = horario.ToJson();
+        AtualizadoEmUtc = DateTime.UtcNow;
+    }
+
     private void DefinirHorarioFuncionamentoJson(string json)
     {
+        var semanal = ValueObjects.HorarioSemanal.FromJson(json);
+        if (semanal is not null)
+        {
+            HorarioFuncionamentoJson = semanal.ToJson();
+            return;
+        }
         var horario = ValueObjects.HorarioFuncionamento.FromJson(json);
         if (horario is null) throw new RegraDeNegocioException("Horário de funcionamento inválido.");
         HorarioFuncionamentoJson = horario.ToJson();

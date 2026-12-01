@@ -2,7 +2,7 @@
 
 Marketplace de gastronomia artesanal para comércio local. O projeto conecta clientes a cozinhas e lojas próximas, permitindo descobrir estabelecimentos por localização, navegar pelo catálogo, montar pedidos e acompanhar a produção. Vendedores gerenciam loja, produtos, pedidos e agenda de produção; administradores moderam cadastros, acompanham faturamento e auditoria.
 
-> **Status:** MVP acadêmico em desenvolvimento. O PIX é fictício e o sistema não está pronto para produção. Riscos e pendências conhecidos estão em [ESTADO_ATUAL.md](ESTADO_ATUAL.md) e [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md).
+> **Status:** MVP acadêmico em desenvolvimento. O PIX é fictício e o sistema não está pronto para produção. O painel admin, as solicitações e o módulo financeiro foram ampliados em 2026-11-27; o passo imediato é validar no Docker conforme [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md). Riscos de segurança em aberto estão em [ESTADO_ATUAL.md](ESTADO_ATUAL.md).
 
 ## Funcionalidades
 
@@ -14,7 +14,12 @@ Marketplace de gastronomia artesanal para comércio local. O projeto conecta cli
 - Aprovação de pedido pelo vendedor com débito de estoque e entrada atômica na agenda de produção.
 - Agenda de produção cronológica com avanço de status: `EmPreparo`, `ProntoParaRetirada` e `Finalizado`.
 - PIX fictício com cálculo de comissão e invariante `bruto = comissão + líquido`.
-- Painel administrativo com moderação de vendedores e produtos, taxa de comissão, auditoria e relatório de faturamento.
+- Painel administrativo com moderação de vendedores e produtos, taxa de comissão, auditoria, relatório de faturamento e exportação CSV.
+- Gestão de lojas no admin: detalhes completos, suspensão, reativação e exclusão com confirmação; consulta das lojas de cada usuário.
+- Alteração de permissões de usuários pelo admin (Cliente ↔ Admin), com notificação ao usuário.
+- Solicitações de alteração de dados, cancelamento, exclusão de conta, suporte e aumento de limites, com fila de aprovação/recusa e histórico de decisões.
+- Cancelamento de pedidos com estorno de estoque e atualização da agenda de produção.
+- Pagamentos com status (pendente, recebido, recusado, reembolsado), histórico de transações, reembolsos e métricas de MRR/ARR.
 - LGPD: criptografia de campos de saúde, anonimização, portabilidade de dados e revogação de consentimento.
 - Segurança: policies por papel, rate limiting, CORS, headers de segurança, auditoria imutável e concorrência otimista com `xmin`.
 
@@ -106,7 +111,7 @@ O frontend é compilado durante o build da imagem. Alterações no código exige
 
 ### Banco de dados em volume novo
 
-O compose usa `ApplyMigrations=false`, portanto as migrations não são aplicadas automaticamente. Em um volume novo, crie o usuário da aplicação e aplique o schema:
+O compose usa `ApplyMigrations=false`, portanto as migrations não são aplicadas automaticamente. Além das migrations iniciais, o código atual inclui `20261127223517_Solicitacoes` e `20261127225522_PagamentosEReembolsos`. Em um volume novo, crie o usuário da aplicação e aplique o schema:
 
 ```powershell
 docker exec -it saboriza-postgres psql -U postgres -d gastronomia -c "CREATE ROLE gastronomia_app LOGIN PASSWORD 'DEFINA_A_SENHA';"
@@ -117,6 +122,38 @@ docker exec -it saboriza-postgres psql -U postgres -d gastronomia -c "GRANT ALL 
 ```
 
 A senha criada para `gastronomia_app` deve ser a mesma definida em `APP_DB_PASSWORD` no `.env`.
+
+### Validação no Docker (testes manuais)
+
+Com a stack de pé (`docker compose up -d --build`) e as migrations aplicadas:
+
+1. Confirme as migrations e as tabelas novas:
+
+```powershell
+@'
+SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 5;
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'public' AND table_name IN ('Solicitacoes', 'Pagamentos', 'Reembolsos');
+'@ | docker exec -i saboriza-postgres psql -U postgres -d gastronomia
+```
+
+2. Acesso de Admin: volumes antigos podem já conter administradores. Em banco novo, registre-se em `/registro` e promova o usuário no banco; depois faça logout e login para o JWT receber a role `Admin`:
+
+```powershell
+docker exec -it saboriza-postgres psql -U postgres -d gastronomia -c "UPDATE \"Usuarios\" SET \"Papel\" = 3, \"AtualizadoEmUtc\" = now() WHERE lower(\"Email\") = 'seu@email.com';"
+```
+
+3. Percorra as telas: `/admin/relatorios` (período e CSV), `/admin/financeiro` (MRR/ARR, recusa e reembolso), `/admin/solicitacoes` (aprovar/recusar), `/admin/usuarios` (permissões e lojas), `/admin/lojas` (detalhes e exclusão), `/admin/notificacoes`, `/solicitacoes` como Cliente e `/meus-pedidos` (cancelamento). O checklist completo está em [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md).
+
+4. Smoke test da API:
+
+```powershell
+Invoke-WebRequest -UseBasicParsing http://localhost:5178/health
+Invoke-WebRequest -UseBasicParsing http://localhost:5178/swagger/index.html
+Invoke-WebRequest -UseBasicParsing http://localhost:5173/
+```
+
+Se as duas migrations novas não forem aplicadas, os endpoints de solicitações e financeiro falham com "relation does not exist".
 
 ### Desenvolvimento local
 
@@ -157,10 +194,12 @@ A API segue o padrão REST com controllers thin e respostas de erro padronizadas
 |---|---|
 | Autenticação | `/api/auth/registro`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/me` |
 | Catálogo | `/api/categorias`, `/api/categorias/{slug}/lojas`, `/api/lojas/proximas`, `/api/lojas/{id}`, `/api/lojas/{id}/produtos` |
-| Pedidos | `/api/pedidos`, `/api/pedidos/meus`, `/api/pedidos/{id}/aprovar`, `/api/pedidos/{id}/simular-pix` |
+| Pedidos | `/api/pedidos`, `/api/pedidos/meus`, `/api/pedidos/{id}/aprovar`, `/api/pedidos/{id}/simular-pix`, `/api/pedidos/{id}/cancelar` |
 | Vendedor | `/api/vendedor/solicitar-upgrade`, `/api/vendedor/loja`, `/api/vendedor/pedidos-pendentes`, `/api/vendedor/agenda` |
 | Produtos | `/api/produtos` e variações de edição, ativação e exclusão |
-| Administração | `/api/admin/vendedores`, `/api/admin/produtos`, `/api/admin/audit-logs`, `/api/admin/relatorios/faturamento` |
+| Solicitações | `/api/solicitacoes`, `/api/admin/solicitacoes`, `/api/admin/solicitacoes/{id}/aprovar`, `/api/admin/solicitacoes/{id}/recusar` |
+| Financeiro | `/api/admin/financeiro/metricas`, `/api/admin/financeiro/transacoes`, `/api/admin/financeiro/pagamentos/{id}/recusar`, `/api/admin/financeiro/pagamentos/{id}/reembolso`, `/api/admin/relatorios/faturamento`, `/api/admin/relatorios/faturamento/exportar` |
+| Administração | `/api/admin/vendedores`, `/api/admin/produtos`, `/api/admin/lojas`, `/api/admin/lojas/{id}`, `/api/admin/usuarios/{id}/papel`, `/api/admin/usuarios/{id}/lojas`, `/api/admin/audit-logs` |
 | LGPD | `/api/usuarios/{id}/anonimizar`, `/api/usuarios/{id}/exportar-dados`, revogação de consentimento |
 
 ## Rotas do frontend
@@ -174,6 +213,7 @@ A API segue o padrão REST com controllers thin e respostas de erro padronizadas
 | `/checkout` | Finalização do pedido |
 | `/meus-pedidos` | Histórico do cliente |
 | `/conta` | Dados da conta |
+| `/solicitacoes` | Solicitações do usuário e acompanhamento das decisões |
 | `/vender` | Solicitação de upgrade para vendedor |
 | `/login` e `/registro` | Autenticação |
 | `/vendedor/dashboard` | Painel do vendedor |
@@ -182,6 +222,9 @@ A API segue o padrão REST com controllers thin e respostas de erro padronizadas
 | `/vendedor/pedidos` | Pedidos pendentes |
 | `/vendedor/configuracoes` | Configurações da loja |
 | `/admin` | Painel administrativo |
+| `/admin/relatorios` | Relatório financeiro e exportação CSV |
+| `/admin/financeiro` | MRR/ARR, pagamentos, transações e reembolsos |
+| `/admin/solicitacoes` | Fila de solicitações dos usuários |
 
 ## Papéis e permissões
 
@@ -211,6 +254,8 @@ npm run build --prefix frontend
 ```
 
 O repositório ainda não possui suíte de testes automatizados. O `dotnet test` não executa testes até que um projeto de testes seja adicionado.
+
+Última verificação (2026-11-27): `dotnet build` com 0 erros, `npm run build` concluído e `npm run lint` com 0 erros. Restam avisos pré-existentes de dependências e do serviço de CEP. Como o Docker não estava disponível nessa sessão, a validação de bancos, migrations e fluxos autenticados ainda não foi executada; siga o checklist de [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md).
 
 ## Aviso
 

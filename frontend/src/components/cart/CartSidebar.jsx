@@ -6,7 +6,7 @@ import { Badge } from "../ui/Badge"
 import { Icon } from "../ui/Icon"
 import { QuantityStepper } from "./QuantityStepper"
 
-export function CartSidebar({ onFinalizar }) {
+export function CartSidebar({ onFinalizar, lojaFechada = false }) {
   const { itens, total, remover, alterarQuantidade, limpar } = useCart()
   if (itens.length === 0) {
     return (
@@ -48,11 +48,13 @@ export function CartSidebar({ onFinalizar }) {
         <span>Total</span>
         <span className="text-primary">{formatPreco(total)}</span>
       </div>
-      <Button fullWidth onClick={onFinalizar} disabled={itens.length === 0}>Finalizar compra</Button>
+      {lojaFechada ? <p className="text-xs text-danger">Loja fechada no momento. Você pode montar a sacola, mas não pode finalizar.</p> : null}
+      <Button fullWidth onClick={onFinalizar} disabled={itens.length === 0 || lojaFechada}>{lojaFechada ? "Loja fechada" : "Finalizar compra"}</Button>
     </div>
   )
 }
 
 CartSidebar.propTypes = {
   onFinalizar: PropTypes.func.isRequired,
+  lojaFechada: PropTypes.bool,
 }

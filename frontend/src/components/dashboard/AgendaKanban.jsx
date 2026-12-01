@@ -23,12 +23,12 @@ export function AgendaKanban({ itens, avancandoId, onAvancar }) {
             <div className="flex flex-col gap-2">
               {daColuna.map((item) => (
                 <div key={item.agendaId} className="bg-white rounded-xl border border-neutral-200 p-3">
-                  <div className="flex items-center justify-between text-sm">
-                    <strong>#{item.posicaoFila} {item.clienteNome}</strong>
-                    <span className="font-mono text-xs text-neutral-500">{String(item.pedidoId).slice(0, 8).toUpperCase()}</span>
+                  <div className="flex min-w-0 items-center justify-between gap-2 text-sm">
+                    <strong className="min-w-0 truncate">#{item.posicaoFila} {item.clienteNome}</strong>
+                    <span className="shrink-0 font-mono text-xs text-neutral-500">{String(item.pedidoId).slice(0, 8).toUpperCase()}</span>
                   </div>
-                  <p className="text-sm text-neutral-600 mt-1">{(item.itensResumo ?? []).join(", ")}</p>
-                  <div className="flex items-center justify-between mt-2 text-sm">
+                  <p className="mt-1 break-words text-sm text-neutral-600">{(item.itensResumo ?? []).join(", ")}</p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="font-bold text-primary">{formatPreco(item.valorBruto)}</span>
                     <span className="text-xs text-neutral-500">{formatDataHora(item.aprovadoEmUtc)}</span>
                   </div>

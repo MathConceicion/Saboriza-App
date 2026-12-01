@@ -2,7 +2,6 @@ import PropTypes from "prop-types"
 import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { pedidosService } from "../services/pedidos.service"
-import { BackButton } from "../components/ui/BackButton"
 import { Badge } from "../components/ui/Badge"
 import { Button } from "../components/ui/Button"
 import { EmptyState } from "../components/ui/EmptyState"
@@ -54,12 +53,11 @@ export default function MeusPedidosPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
-      <BackButton onClick={() => navigate(-1)} />
       <h1 className="text-2xl font-bold mb-6">Meus pedidos</h1>
       {loading ? <Skeleton variant="card" /> : null}
       {!loading && erro ? (
-        <div className="bg-danger/10 text-danger border border-danger rounded-lg p-3 text-sm mb-4 flex items-center justify-between">
-          <span>{erro}</span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger bg-danger/10 p-3 text-sm">
+          <span className="min-w-0 flex-1">{erro}</span>
           <Button size="sm" variant="ghost" onClick={carregar}>Tentar novamente</Button>
         </div>
       ) : null}
@@ -71,7 +69,7 @@ export default function MeusPedidosPage() {
           <h2 className="text-lg font-semibold mb-3">Em andamento</h2>
           <div className="flex flex-col gap-4">
             {emAndamento.map((p) => (
-              <PedidoCard key={p.pedidoId} pedido={p} destaque />
+              <PedidoCard key={p.pedidoId} pedido={p} destaque onCancelado={carregar} />
             ))}
           </div>
         </section>
@@ -81,7 +79,7 @@ export default function MeusPedidosPage() {
           <h2 className="text-lg font-semibold mb-3">Pedidos anteriores</h2>
           <div className="flex flex-col gap-4">
             {anteriores.map((p) => (
-              <PedidoCard key={p.pedidoId} pedido={p} />
+              <PedidoCard key={p.pedidoId} pedido={p} onCancelado={carregar} />
             ))}
           </div>
         </section>
@@ -90,8 +88,23 @@ export default function MeusPedidosPage() {
   )
 }
 
-function PedidoCard({ pedido, destaque }) {
+function PedidoCard({ pedido, destaque, onCancelado }) {
   const info = statusInfo(pedido.status)
+  const [cancelando, setCancelando] = useState(false)
+
+  async function handleCancelar() {
+    if (!window.confirm("Cancelar este pedido?")) return
+    setCancelando(true)
+    try {
+      await pedidosService.cancelar(pedido.pedidoId, "Cancelado pelo cliente")
+      onCancelado?.()
+    } catch (e) {
+      window.alert(mensagemPorStatus(e, "Não foi possível cancelar o pedido."))
+    } finally {
+      setCancelando(false)
+    }
+  }
+
   return (
     <article className={["bg-white rounded-2xl border shadow-card p-5", destaque ? "border-primary" : "border-neutral-200"].join(" ")}>
       <div className="flex items-center gap-2 flex-wrap">
@@ -111,7 +124,10 @@ function PedidoCard({ pedido, destaque }) {
         ))}
       </ul>
       {destaque ? (
-        <Link to={`/loja/${pedido.lojaId}`} className="inline-block mt-3 text-sm font-semibold text-primary hover:underline">Ver loja</Link>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <Link to={`/loja/${pedido.lojaId}`} className="text-sm font-semibold text-primary hover:underline">Ver loja</Link>
+          <Button size="sm" variant="danger" loading={cancelando} onClick={handleCancelar}>Cancelar pedido</Button>
+        </div>
       ) : null}
     </article>
   )
@@ -129,4 +145,5 @@ PedidoCard.propTypes = {
     itensResumo: PropTypes.arrayOf(PropTypes.string),
   }).isRequired,
   destaque: PropTypes.bool,
+  onCancelado: PropTypes.func,
 }

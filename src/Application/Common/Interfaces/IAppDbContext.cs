@@ -16,5 +16,9 @@ public interface IAppDbContext
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<ConsentimentoLgpd> ConsentimentosLgpd { get; }
     DbSet<ConfiguracaoGlobal> ConfiguracoesGlobais { get; }
+    DbSet<Notificacao> Notificacoes { get; }
+    DbSet<Solicitacao> Solicitacoes { get; }
+    DbSet<Pagamento> Pagamentos { get; }
+    DbSet<Reembolso> Reembolsos { get; }
     Task<int> SaveChangesAsync(CancellationToken ct);
 }

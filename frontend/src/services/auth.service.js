@@ -13,7 +13,4 @@ export const authService = {
   refresh() {
     return apiClient.post("/api/auth/refresh", {}).then((r) => r.data)
   },
-  logout() {
-    return apiClient.post("/api/auth/logout").then((r) => r.data)
-  },
 }

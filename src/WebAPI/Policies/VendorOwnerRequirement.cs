@@ -11,3 +11,4 @@ public interface IOwnedByVendor
 
 public sealed record PedidoResource(Guid PedidoId, Guid VendorId) : IOwnedByVendor;
 public sealed record ProdutoResource(Guid ProdutoId, Guid VendorId) : IOwnedByVendor;
+public sealed record LojaResource(Guid LojaId, Guid VendorId) : IOwnedByVendor;

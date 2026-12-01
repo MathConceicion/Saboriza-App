@@ -6,7 +6,6 @@ import { Skeleton } from "../components/ui/Skeleton"
 import { EmptyState } from "../components/ui/EmptyState"
 import { Button } from "../components/ui/Button"
 import { imagemLoja } from "../lib/imagens"
-import { BackButton } from "../components/ui/BackButton"
 import { mensagemPorStatus } from "../lib/apiErrors"
 
 export default function CategoriaPage() {
@@ -39,12 +38,11 @@ export default function CategoriaPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <BackButton onClick={() => navigate("/buscar")} />
       <h1 className="text-2xl font-bold capitalize mb-6">{slug.replace("-", " ")}</h1>
       {loading ? <Skeleton variant="card" /> : null}
       {!loading && erro ? (
-        <div className="bg-danger/10 text-danger border border-danger rounded-lg p-3 text-sm flex items-center justify-between">
-          <span>{erro}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger bg-danger/10 p-3 text-sm">
+          <span className="min-w-0 flex-1">{erro}</span>
           <Button size="sm" variant="ghost" onClick={carregar}>Tentar novamente</Button>
         </div>
       ) : null}
@@ -64,6 +62,7 @@ export default function CategoriaPage() {
               abertoAgora={l.abertoAgora}
               horarioAbertura={l.horarioAbertura}
               horarioFechamento={l.horarioFechamento}
+              horariosSemanais={l.horariosSemanais}
               onSelect={() => navigate(`/loja/${l.lojaId}`)}
             />
           ))}

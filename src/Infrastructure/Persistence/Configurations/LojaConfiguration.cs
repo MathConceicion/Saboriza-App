@@ -18,6 +18,7 @@ public sealed class LojaConfiguration : IEntityTypeConfiguration<Loja>
             .HasColumnType("geography (point)")
             .IsRequired();
         b.HasIndex(l => l.Localizacao).HasMethod("GIST");
+        b.HasIndex(l => new { l.Ativo, l.Aprovado });
         b.Property(l => l.Ativo).HasColumnType("boolean").HasDefaultValue(true);
         b.Property(l => l.Aprovado).HasColumnType("boolean").HasDefaultValue(false);
         b.HasOne(l => l.CategoriaLoja).WithMany(c => c.Lojas).HasForeignKey(l => l.CategoriaLojaId).OnDelete(DeleteBehavior.Restrict);

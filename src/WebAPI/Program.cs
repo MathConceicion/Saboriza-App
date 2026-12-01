@@ -36,7 +36,11 @@ builder.Services.AddSwaggerGen(c =>
 });
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddHttpClient("ViaCep", c => c.BaseAddress = new Uri("https://viacep.com.br/"));
+builder.Services.AddHttpClient("ViaCep", c =>
+{
+    c.BaseAddress = new Uri("https://viacep.com.br/");
+    c.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddScoped<GastronomiaMarketplace.WebAPI.Services.UploadImagemService>();
 builder.Services.AddAuthentication(opts =>
 {
@@ -84,9 +88,14 @@ builder.Services.AddAuthorization(opts =>
     opts.AddPolicy("VendedorAprovado", p =>
     {
         p.RequireAuthenticatedUser();
-        p.RequireRole("Vendedor");
-        p.RequireClaim("vendor_id");
-        p.RequireClaim("loja_status", "Aprovado");
+        p.RequireAssertion(ctx =>
+        {
+            var user = ctx.User;
+            if (user.IsInRole("Admin") || user.FindFirst("is_admin")?.Value == "true") return true;
+            return user.IsInRole("Vendedor")
+                && user.FindFirst("vendor_id") is not null
+                && user.FindFirst("loja_status")?.Value == "Aprovado";
+        });
     });
     opts.AddPolicy("VendorOwnerOrAdmin", p =>
     {
