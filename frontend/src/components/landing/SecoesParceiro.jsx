@@ -92,7 +92,7 @@ export function VantagensParceiro() {
         ))}
       </div>
       <div className="mt-8 flex justify-center">
-        <Button size="lg" onClick={() => navigate("/vender")}>Cadastrar minha loja</Button>
+        <Button size="lg" onClick={() => navigate("/vender/solicitar")}>Cadastrar minha loja</Button>
       </div>
     </section>
   )
@@ -123,7 +123,7 @@ export function PlanoParceiro() {
                 </li>
               ))}
             </ul>
-            <Button fullWidth size="lg" className="mt-6" onClick={() => navigate("/vender")}>Quero aproveitar</Button>
+            <Button fullWidth size="lg" className="mt-6" onClick={() => navigate("/vender/solicitar")}>Quero aproveitar</Button>
           </div>
         </div>
       </div>

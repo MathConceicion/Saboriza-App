@@ -42,7 +42,7 @@ export default function RegistroPage() {
   }
 
   return (
-    <div className="relative overflow-hidden bg-neutral-900 bg-cover bg-center min-h-[calc(100vh-4rem)] flex items-center" style={{ backgroundImage: "url(/images/register-fundo.jpg)" }}>
+    <div className="relative overflow-hidden bg-neutral-900 bg-cover bg-center flex min-h-[100dvh] items-center" style={{ backgroundImage: "url(/images/register-fundo.jpg)" }}>
       <div aria-hidden="true" className="absolute inset-0 bg-neutral-900/55" />
       <div className="relative max-w-md w-full mx-auto px-4 py-14">
         <h1 className="font-display text-4xl font-bold text-center text-white">Cadastro</h1>

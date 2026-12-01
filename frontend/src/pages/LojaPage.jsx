@@ -10,7 +10,6 @@ import { Sheet } from "../components/ui/Sheet"
 import { Skeleton } from "../components/ui/Skeleton"
 import { EmptyState } from "../components/ui/EmptyState"
 import { Button } from "../components/ui/Button"
-import { BackButton } from "../components/ui/BackButton"
 import { imagemFallback } from "../lib/imagens"
 import { formatPreco } from "../lib/formatters"
 import { formatarHorariosSemanais } from "../lib/horarios"
@@ -81,7 +80,6 @@ export default function LojaPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <BackButton onClick={() => navigate("/buscar")} />
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <h1 className="text-2xl font-bold">{loja?.nome ?? "Cardápio"}</h1>
         {loja?.abertoAgora === true ? <span className="bg-success/10 text-success text-xs font-bold rounded-full px-2 py-0.5">Aberto agora</span> : null}
@@ -93,8 +91,8 @@ export default function LojaPage() {
       </p>
       {loading ? <Skeleton variant="card" /> : null}
       {!loading && erro ? (
-        <div className="bg-danger/10 text-danger border border-danger rounded-lg p-3 text-sm mb-4 flex items-center justify-between">
-          <span>{erro}</span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger bg-danger/10 p-3 text-sm">
+          <span className="min-w-0 flex-1">{erro}</span>
           <Button size="sm" variant="ghost" onClick={carregar}>Tentar novamente</Button>
         </div>
       ) : null}

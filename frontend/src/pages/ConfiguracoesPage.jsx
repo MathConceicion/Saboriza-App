@@ -95,8 +95,8 @@ export default function ConfiguracoesPage() {
   if (loading) return <Skeleton lines={5} />
   if (erro || !loja) {
     return (
-      <div className="bg-danger/10 text-danger border border-danger rounded-lg p-3 text-sm flex items-center justify-between">
-        <span>{erro ?? "Loja não encontrada."}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger bg-danger/10 p-3 text-sm">
+        <span className="min-w-0 flex-1">{erro ?? "Loja não encontrada."}</span>
         <Button size="sm" variant="ghost" onClick={carregar}>Tentar novamente</Button>
       </div>
     )

@@ -26,7 +26,7 @@ export function HeroParceiro() {
       navigate("/registro")
       return
     }
-    navigate("/vender")
+    navigate("/vender/solicitar")
   }
 
   function handlePedirAgora() {
@@ -36,7 +36,7 @@ export function HeroParceiro() {
   function handleCadastrarAgora(event) {
     event.preventDefault()
     if (user) {
-      navigate("/vender")
+      navigate("/vender/solicitar")
       return
     }
     if (!emailValido(email)) {

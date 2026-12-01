@@ -37,7 +37,7 @@ export const router = createBrowserRouter([
   {
     element: <AppShell />,
     children: [
-      { path: "/", element: <HomePage /> },
+      { path: "/", element: <BuscarPage /> },
       { path: "/buscar", element: <BuscarPage /> },
       { path: "/categoria/:slug", element: <CategoriaPage /> },
       { path: "/loja/:lojaId", element: <LojaPage /> },
@@ -66,8 +66,9 @@ export const router = createBrowserRouter([
         element: <ProtectedRoute allowedRoles={["Cliente", "Vendedor", "Admin"]} />,
         children: [{ path: "", element: <ContaPage /> }],
       },
+      { path: "/vender", element: <HomePage /> },
       {
-        path: "/vender",
+        path: "/vender/solicitar",
         element: <ProtectedRoute allowedRoles={["Cliente", "Vendedor", "Admin"]} />,
         children: [{ path: "", element: <SolicitarUpgradePage /> }],
       },

@@ -111,9 +111,9 @@ export default function ContaPage() {
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-neutral-500">
                   <Icon name="mail" className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm text-neutral-500">Email</p>
-                  <p className="font-medium text-neutral-900">{user?.email}</p>
+                  <p className="break-all font-medium text-neutral-900">{user?.email}</p>
                 </div>
               </div>
             </div>

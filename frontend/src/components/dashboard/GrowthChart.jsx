@@ -120,9 +120,9 @@ export function GrowthChart({ dados = [] }) {
         </div>
       ) : (
         <div className="mt-6 flex gap-2 sm:gap-3">
-          <div className="flex h-44 w-11 sm:h-56 sm:w-14 shrink-0 flex-col justify-between text-right text-[10px] sm:text-xs text-neutral-400">
+          <div className="flex h-44 w-12 shrink-0 flex-col justify-between text-right text-[10px] text-neutral-400 sm:h-56 sm:w-14 sm:text-xs">
             {linhas.map((linha) => (
-              <span key={linha}>{formatarValor(metricaSelecionada, topo * linha)}</span>
+              <span key={linha} className="truncate">{formatarValor(metricaSelecionada, topo * linha)}</span>
             ))}
           </div>
           <div className="min-w-0 flex-1">

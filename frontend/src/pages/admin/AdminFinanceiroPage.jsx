@@ -163,7 +163,40 @@ export default function AdminFinanceiroPage() {
         </select>
       </div>
 
-      <div aria-busy={carregando} className={`overflow-x-auto rounded-xl border border-neutral-200 bg-white ${carregando ? "opacity-60" : ""}`}>
+      <div className={`space-y-3 xl:hidden ${carregando ? "opacity-60" : ""}`}>
+        {transacoes.map((t) => {
+          const info = statusInfo(t.status)
+          return (
+            <article key={`card-${t.tipo}-${t.id}`} className="rounded-xl border border-neutral-200 bg-white p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-semibold text-neutral-900">{t.tipo}</h2>
+                  <p className="mt-1 break-words text-sm text-neutral-600">{t.clienteNome}</p>
+                  <p className="mt-1 font-mono text-xs text-neutral-500">{String(t.pedidoId).slice(0, 8).toUpperCase()}</p>
+                </div>
+                <Badge tone={info.tone}>{info.rotulo}</Badge>
+              </div>
+              <dl className="mt-3 space-y-2 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="shrink-0 text-neutral-500">Valor</dt>
+                  <dd className="font-semibold">{formatPreco(t.valor)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="shrink-0 text-neutral-500">Data</dt>
+                  <dd className="text-right text-neutral-600">{formatDataHora(t.criadoEmUtc)}</dd>
+                </div>
+              </dl>
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {t.status === "Pendente" ? <Button size="sm" variant="danger" onClick={() => abrirAcao(t, "recusar")}>Recusar</Button> : null}
+                {t.status === "Recebido" ? <Button size="sm" variant="secondary" onClick={() => abrirAcao(t, "reembolsar")}>Reembolsar</Button> : null}
+              </div>
+            </article>
+          )
+        })}
+        {transacoes.length === 0 ? <p className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Nenhuma transação encontrada.</p> : null}
+      </div>
+
+      <div aria-busy={carregando} className={`hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white xl:block ${carregando ? "opacity-60" : ""}`}>
         <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 text-left text-neutral-600">

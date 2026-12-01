@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import PropTypes from "prop-types"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../../context/AuthContext"
 import { useCart } from "../../context/CartContext"
 import { notificacoesService } from "../../services/notificacoes.service"
@@ -7,10 +8,96 @@ import { HybridButton } from "./HybridButton"
 import { StoreSearch } from "./StoreSearch"
 import { Icon } from "../ui/Icon"
 
+const rotasHome = ["/", "/buscar"]
+
+const titulos = {
+  "/meus-pedidos": "Meus pedidos",
+  "/conta": "Minha conta",
+  "/solicitacoes": "Solicitações",
+  "/notificacoes": "Notificações",
+  "/vender": "Quero vender",
+  "/vender/solicitar": "Quero vender",
+}
+
+function tituloDaPagina(pathname) {
+  if (pathname.startsWith("/categoria/")) return pathname.split("/")[2]?.replace(/-/g, " ") ?? "Categoria"
+  if (pathname.startsWith("/loja/")) return "Cardápio"
+  return titulos[pathname] ?? "Saboriza"
+}
+
+function HeaderHome({ user, naoLidas, qtdCarrinho }) {
+  return (
+    <>
+      <div className="flex h-12 items-center justify-between gap-3 px-4 sm:px-6 lg:px-12">
+        <Link to="/buscar" aria-label="Saboriza - marketplace" className="flex min-w-0 shrink-0 items-center gap-2">
+          <img src="/favicon.ico" alt="Logo Saboriza" className="h-8 w-8 rounded-full object-cover" />
+          <span className="hidden truncate font-display font-bold text-primary sm:inline">Saboriza</span>
+        </Link>
+        <nav className="flex shrink-0 items-center gap-2" aria-label="Ações da conta">
+          <HybridButton />
+          {user ? (
+            <>
+              <Link
+                to="/notificacoes"
+                aria-label={naoLidas > 0 ? `Notificações, ${naoLidas} não lidas` : "Notificações"}
+                className="relative hidden rounded-full border border-neutral-200 p-2 text-neutral-600 hover:text-primary sm:block"
+              >
+                <Icon name="bell" className="h-5 w-5" />
+                {naoLidas > 0 ? (
+                  <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-xs text-white">{naoLidas > 99 ? "99+" : naoLidas}</span>
+                ) : null}
+              </Link>
+              <Link to="/checkout" aria-label={`Abrir carrinho com ${qtdCarrinho} itens`} className="relative rounded-full border border-neutral-200 p-2 text-neutral-600 hover:text-primary">
+                <Icon name="cart" className="h-5 w-5" />
+                {qtdCarrinho > 0 ? <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-white">{qtdCarrinho}</span> : null}
+              </Link>
+              <Link to="/conta" aria-label="Minha conta" className="rounded-full border border-neutral-200 p-2 text-neutral-600 hover:text-primary">
+                <Icon name="user" className="h-5 w-5" />
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="text-sm font-semibold text-primary">Entrar</Link>
+              <Link to="/registro" className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">Cadastrar</Link>
+            </>
+          )}
+        </nav>
+      </div>
+      <div className="px-4 pb-3 sm:px-6 lg:px-12">
+        <StoreSearch />
+      </div>
+    </>
+  )
+}
+
+HeaderHome.propTypes = {
+  user: PropTypes.object,
+  naoLidas: PropTypes.number.isRequired,
+  qtdCarrinho: PropTypes.number.isRequired,
+}
+
+function HeaderSubpagina({ titulo, onVoltar }) {
+  return (
+    <div className="flex h-12 items-center justify-between gap-3 px-4 sm:px-6 lg:px-12">
+      <button type="button" onClick={onVoltar} aria-label="Voltar" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-primary">
+        <Icon name="arrowLeft" className="h-5 w-5" />
+      </button>
+      <span className="flex-1 truncate text-center font-display text-xs font-bold uppercase tracking-widest text-neutral-900">{titulo}</span>
+      <span className="w-8 shrink-0" />
+    </div>
+  )
+}
+
+HeaderSubpagina.propTypes = {
+  titulo: PropTypes.string.isRequired,
+  onVoltar: PropTypes.func.isRequired,
+}
+
 export function Header() {
-  const { user, clearSession, isVendorAprovado, isVendedor } = useAuth()
+  const { user } = useAuth()
   const { itens } = useCart()
   const navigate = useNavigate()
+  const location = useLocation()
   const [naoLidas, setNaoLidas] = useState(0)
   const qtdCarrinho = itens.reduce((acc, i) => acc + i.quantidade, 0)
 
@@ -30,77 +117,22 @@ export function Header() {
     return () => { ativo = false; clearInterval(timer) }
   }, [user])
 
-  async function handleSair() {
-    await clearSession()
-    navigate("/")
+  function handleVoltar() {
+    if (window.history.length > 1) navigate(-1)
+    else navigate("/buscar")
+  }
+
+  if (rotasHome.includes(location.pathname)) {
+    return (
+      <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white">
+        <HeaderHome user={user} naoLidas={naoLidas} qtdCarrinho={qtdCarrinho} />
+      </header>
+    )
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-neutral-200">
-      <div className="px-4 sm:px-6 lg:px-12 py-2 sm:h-16 sm:py-0 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-x-4">
-        <Link to="/buscar" aria-label="Saboriza - marketplace" className="order-1 flex shrink-0 items-center">
-          <img src="/favicon.ico" alt="Logo Saboriza" className="h-10 w-10 rounded-full object-cover" />
-        </Link>
-        <div className="order-3 w-full sm:order-2 sm:w-auto sm:flex-1 sm:max-w-xl">
-          <StoreSearch />
-        </div>
-        <nav className="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:gap-3">
-          <HybridButton />
-          {user ? (
-            <>
-              {!user.isAdmin && !isVendorAprovado && !isVendedor ? (
-                <Link to="/vender" aria-label="Quero vender" className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-primary-dark hover:shadow-lg sm:px-5">
-                  <Icon name="store" className="h-4 w-4" />
-                  <span className="hidden sm:inline">Quero vender</span>
-                </Link>
-              ) : null}
-              {!user.isAdmin ? (
-                <>
-                  <Link
-                    to="/notificacoes"
-                    aria-label={naoLidas > 0 ? `Notificações, ${naoLidas} não lidas` : "Notificações"}
-                    className="relative text-neutral-600 hover:text-primary border border-neutral-200 rounded-full p-2"
-                  >
-                    <Icon name="bell" className="h-5 w-5" />
-                    {naoLidas > 0 ? (
-                      <span className="absolute -top-2 -right-2 bg-danger text-white text-xs rounded-full h-5 min-w-5 px-1 flex items-center justify-center">
-                        {naoLidas > 99 ? "99+" : naoLidas}
-                      </span>
-                    ) : null}
-                  </Link>
-                  <Link to="/checkout" aria-label={`Abrir carrinho com ${qtdCarrinho} itens`} className="relative text-neutral-600 hover:text-primary border border-neutral-200 rounded-full p-2">
-                    <Icon name="cart" className="h-5 w-5" />
-                    {qtdCarrinho > 0 ? <span className="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full h-5 min-w-5 px-1 flex items-center justify-center">{qtdCarrinho}</span> : null}
-                  </Link>
-                </>
-              ) : null}
-              <div className="relative group">
-                <Link to="/conta" aria-label="Minha conta" className="block text-neutral-600 hover:text-primary border border-neutral-200 rounded-full p-2">
-                  <Icon name="user" className="h-5 w-5" />
-                </Link>
-                <div className="absolute right-0 top-full pt-2 hidden group-hover:block">
-                  <div className="bg-white rounded-xl border border-neutral-200 shadow-card py-1 w-44">
-                    <Link to="/buscar" className="block px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 hover:text-primary">Pedir</Link>
-                    <Link to="/meus-pedidos" className="block px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 hover:text-primary">Meus pedidos</Link>
-                    <Link to="/notificacoes" className="block px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-primary">Notificações</Link>
-                    <Link to="/solicitacoes" className="block px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-primary">Solicitações</Link>
-                    <Link to="/conta" className="block px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-primary">Minha conta</Link>
-                    {user.isAdmin ? <Link to="/admin" className="block px-4 py-2 text-sm font-semibold text-danger hover:bg-neutral-100">Admin</Link> : null}
-                  </div>
-                </div>
-              </div>
-              <button onClick={handleSair} aria-label="Sair" className="text-danger hover:opacity-70 border border-neutral-200 rounded-full p-2">
-                <Icon name="logout" className="h-5 w-5" />
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className="text-primary font-semibold text-sm">Entrar</Link>
-              <Link to="/registro" className="bg-primary text-white rounded-full px-4 py-2 text-sm font-semibold hover:bg-primary-dark">Cadastrar</Link>
-            </>
-          )}
-        </nav>
-      </div>
+    <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white">
+      <HeaderSubpagina titulo={tituloDaPagina(location.pathname)} onVoltar={handleVoltar} />
     </header>
   )
 }

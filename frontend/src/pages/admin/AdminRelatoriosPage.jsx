@@ -105,7 +105,34 @@ export default function AdminRelatoriosPage() {
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+          <div className="space-y-3 xl:hidden">
+            {(dados.porLoja ?? []).map((loja) => (
+              <article key={`card-${loja.lojaId}`} className="rounded-xl border border-neutral-200 bg-white p-4">
+                <h2 className="break-words font-semibold text-neutral-900">{loja.lojaNome}</h2>
+                <dl className="mt-3 space-y-2 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <dt className="shrink-0 text-neutral-500">Pedidos</dt>
+                    <dd>{loja.qtdPedidos}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="shrink-0 text-neutral-500">Bruto</dt>
+                    <dd className="font-semibold">{formatPreco(loja.bruto)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="shrink-0 text-neutral-500">Comissão</dt>
+                    <dd>{formatPreco(loja.comissao)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="shrink-0 text-neutral-500">Líquido</dt>
+                    <dd>{formatPreco(loja.liquido)}</dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+            {(dados.porLoja ?? []).length === 0 ? <p className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">Nenhum pedido finalizado no período.</p> : null}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white xl:block">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 text-left text-neutral-600">

@@ -28,7 +28,7 @@ const colunas = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-neutral-200 bg-white mt-12">
+    <footer className="mt-12 hidden border-t border-neutral-200 bg-white md:block">
       <div className="mx-auto max-w-7xl px-4 py-10 grid grid-cols-2 md:grid-cols-5 gap-8">
         <div className="col-span-2">
           <Link to="/" className="flex items-center gap-2">

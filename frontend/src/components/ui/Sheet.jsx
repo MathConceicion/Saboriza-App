@@ -2,7 +2,7 @@ import PropTypes from "prop-types"
 
 const sideClasses = {
   right: "right-0 top-0 h-full w-full max-w-md",
-  bottom: "bottom-0 left-0 w-full max-h-[85vh] rounded-t-2xl",
+  bottom: "bottom-0 left-0 w-full max-h-[85dvh] rounded-t-2xl",
 }
 
 export function Sheet({ open, onClose, side = "right", title, children }) {

@@ -110,7 +110,7 @@ export default function SolicitarUpgradePage() {
           <Badge tone="warning">Pendente de aprovação</Badge>
         </div>
         <p className="text-sm text-neutral-600 mb-4">Olá, {user?.nome ?? user?.email}. Um admin precisa aprovar sua loja. Depois da aprovação, atualize a sessão para liberar o painel do vendedor.</p>
-        <div className="flex gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Button variant="secondary" onClick={handleAtualizarSessao}>Atualizar sessão</Button>
           <Button variant="ghost" onClick={() => navigate("/")}>Voltar ao início</Button>
         </div>
@@ -136,7 +136,7 @@ export default function SolicitarUpgradePage() {
         <Input name="cep" label="CEP" required inputMode="numeric" error={getFieldError(errors, "Cep")} />
         <Input name="telefone" label="Telefone" required error={getFieldError(errors, "Telefone")} />
         <Input name="cnpj" label="CNPJ (opcional)" error={getFieldError(errors, "Cnpj")} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input name="horarioAbertura" label="Abre às (opcional)" type="time" error={getFieldError(errors, "HorarioAbertura")} />
           <Input name="horarioFechamento" label="Fecha às (opcional)" type="time" error={getFieldError(errors, "HorarioFechamento")} />
         </div>

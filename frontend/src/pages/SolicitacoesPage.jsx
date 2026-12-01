@@ -145,8 +145,8 @@ export default function SolicitacoesPage() {
                   </div>
                   <Badge tone={info.tone}>{info.rotulo}</Badge>
                 </div>
-                <p className="mt-3 whitespace-pre-wrap text-sm text-neutral-600">{s.descricao}</p>
-                {s.motivoRecusa ? <p className="mt-3 rounded-lg bg-danger/10 p-3 text-sm text-danger">Motivo: {s.motivoRecusa}</p> : null}
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm text-neutral-600">{s.descricao}</p>
+                {s.motivoRecusa ? <p className="mt-3 break-words rounded-lg bg-danger/10 p-3 text-sm text-danger">Motivo: {s.motivoRecusa}</p> : null}
                 {s.decididaEmUtc ? <p className="mt-2 text-xs text-neutral-500">Decidida em {formatDataHora(s.decididaEmUtc)}</p> : null}
               </article>
             )

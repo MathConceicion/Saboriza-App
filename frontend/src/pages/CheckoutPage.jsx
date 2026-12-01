@@ -50,6 +50,7 @@ export default function CheckoutPage() {
   const [metodo, setMetodo] = useState("pix")
   const lojaFechada = loja?.abertoAgora === false
   const resumoHorarios = formatarHorariosSemanais(loja?.horariosSemanais)
+  const sacolaVazia = itens.length === 0 && !pedidoId
 
   useEffect(() => {
     if (!lojaId) return
@@ -160,19 +161,6 @@ export default function CheckoutPage() {
     navigate("/meus-pedidos")
   }
 
-  if (itens.length === 0 && !pedidoId) {
-    return (
-      <div className="mx-auto min-h-screen max-w-md bg-white px-4 py-10">
-        <EmptyState
-          titulo="Sua sacola está vazia"
-          descricao="Adicione itens de uma loja para finalizar o pedido."
-          actionLabel="Ver lojas"
-          onAction={() => navigate("/buscar")}
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-screen bg-white">
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-white">
@@ -185,14 +173,20 @@ export default function CheckoutPage() {
           >
             <Icon name="arrowLeft" className="h-5 w-5" />
           </button>
-          <span className="font-display text-xs font-bold uppercase tracking-widest text-neutral-900">Finalizar pedido</span>
-          <button
-            type="button"
-            onClick={handleLimpar}
-            className="text-sm font-semibold text-primary hover:text-primary-dark"
-          >
-            Limpar
-          </button>
+          <span className="flex-1 text-center font-display text-xs font-bold uppercase tracking-widest text-neutral-900">
+            {sacolaVazia ? "Sua sacola" : "Finalizar pedido"}
+          </span>
+          {sacolaVazia ? (
+            <span className="w-12" />
+          ) : (
+            <button
+              type="button"
+              onClick={handleLimpar}
+              className="text-sm font-semibold text-primary hover:text-primary-dark"
+            >
+              Limpar
+            </button>
+          )}
         </header>
 
         <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-2">
@@ -208,6 +202,20 @@ export default function CheckoutPage() {
             </div>
           ) : null}
 
+          {sacolaVazia ? (
+            <div className="flex flex-1 items-center justify-center">
+              <div className="w-full max-w-sm">
+                <EmptyState
+                  titulo="Sua sacola está vazia"
+                  descricao="Adicione itens de uma loja para finalizar seu pedido."
+                  actionLabel="Ver lojas"
+                  actionFullWidth
+                  onAction={() => navigate("/buscar")}
+                />
+              </div>
+            </div>
+          ) : (
+            <>
           <section className="border-b border-neutral-200 py-3">
             <div className="flex items-center gap-3">
               <img
@@ -342,19 +350,23 @@ export default function CheckoutPage() {
               </button>
             </div>
           </section>
+            </>
+          )}
         </main>
 
-        <div className="sticky bottom-0 z-40 shrink-0 border-t border-neutral-200 bg-white px-4 pb-3 pt-2">
-          {pedidoId ? (
-            <Button fullWidth size="lg" variant="secondary" onClick={() => setModalAberto(true)}>
-              Continuar pagamento
-            </Button>
-          ) : (
-            <Button fullWidth size="lg" loading={criando} disabled={lojaFechada} onClick={handleCriarPedido}>
-              {lojaFechada ? "Loja fechada" : "Fazer pedido"}
-            </Button>
-          )}
-        </div>
+        {sacolaVazia ? null : (
+          <div className="sticky bottom-0 z-40 shrink-0 border-t border-neutral-200 bg-white px-4 pb-3 pt-2">
+            {pedidoId ? (
+              <Button fullWidth size="lg" variant="secondary" onClick={() => setModalAberto(true)}>
+                Continuar pagamento
+              </Button>
+            ) : (
+              <Button fullWidth size="lg" loading={criando} disabled={lojaFechada} onClick={handleCriarPedido}>
+                {lojaFechada ? "Loja fechada" : "Fazer pedido"}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       <Modal open={metodoModalAberto} onClose={() => setMetodoModalAberto(false)} title="Forma de pagamento">
