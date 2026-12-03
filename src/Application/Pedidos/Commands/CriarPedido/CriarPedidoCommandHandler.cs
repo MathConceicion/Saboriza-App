@@ -28,6 +28,9 @@ public sealed class CriarPedidoCommandHandler : IRequestHandler<CriarPedidoComma
         var loja = await _db.Lojas.FirstOrDefaultAsync(l => l.Id == request.LojaId, ct);
         if (loja is null) return Result<Guid>.Failure("Loja não encontrada.");
         if (!loja.Ativo || !loja.Aprovado) return Result<Guid>.Failure("Loja não disponível.");
+        var compraNaPropriaLoja = await _db.Vendedores
+            .AnyAsync(v => v.Id == loja.VendedorId && v.UsuarioId == request.ClienteId, ct);
+        if (compraNaPropriaLoja) return Result<Guid>.Failure("Você não pode fazer pedidos na sua própria loja.");
         var abertoAgora = HorarioHelper.AbertoAgora(loja.HorarioFuncionamentoJson, _clock.UtcNow);
         if (abertoAgora == false) return Result<Guid>.Failure("Loja fechada no momento. Confira os horários de funcionamento e tente novamente mais tarde.");
         var cliente = await _db.Usuarios.FirstOrDefaultAsync(u => u.Id == request.ClienteId, ct);

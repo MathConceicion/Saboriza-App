@@ -677,3 +677,4 @@ builder.Services.AddHealthChecks()
 - [ ] Escrever testes de integração para 403, 429 e XSS sanitizado.
 - [ ] Mapear `RegraDeNegocioException` para 400 no `ExceptionHandlingMiddleware` (evita 500 em transições inválidas).
 - [ ] Bloquear a criação de pedido na própria loja e expor o código de entrega somente ao cliente dono do pedido.
+- [ ] Rejeitar login e refresh de usuários bloqueados e não devolver mensagens de exceção no header `WWW-Authenticate`.

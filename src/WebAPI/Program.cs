@@ -76,7 +76,7 @@ builder.Services.AddAuthentication(opts =>
         },
         OnAuthenticationFailed = ctx =>
         {
-            ctx.Response.Headers.Append("WWW-Authenticate", $"Bearer error=\"invalid_token\", error_description=\"{ctx.Exception.Message}\"");
+            ctx.Response.Headers.WWWAuthenticate = "Bearer error=\"invalid_token\"";
             return Task.CompletedTask;
         }
     };

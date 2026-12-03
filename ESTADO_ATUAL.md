@@ -5,6 +5,10 @@ Sessão: auditoria completa do repositório, banco, runtime, frontend e seguran�
 Branch: local, diretório sem repositório Git inicializado
 Veredito: demonstração funcional e buildável, mas não conforme para produção. Existem falhas críticas de LGPD, RBAC, isolamento entre lojas e dependências vulneráveis.
 
+## Atualização de 2026-12-02 — entrega simulada
+
+O conteúdo abaixo continua sendo o retrato histórico da auditoria de 2026-10-30. Em 2026-12-02 a branch `feature/entrega-simulada` acrescentou a entrega simulada: modalidade Retirada/Entrega, taxa e ETA calculados no servidor, entregador fictício, código de 4 dígitos exposto somente ao cliente, status `EmEntrega`/`Entregue`, integração com faturamento, dashboards, CSV e agenda, além das migrations `20261201174203_EntregaSimulada` e `20261201174910_EntregaStatus`. Também foram ajustados o bloqueio de login/refresh de usuários bloqueados, a sanitização do header `WWW-Authenticate` e a regra que impede o vendedor de comprar na própria loja. A especificação vigente está em `docs/features_spec.md` (§6), `docs/architecture.md` (§8) e `README.md`.
+
 ## Atualização de 2026-11-27 — novas funcionalidades
 
 O conteúdo abaixo é o retrato histórico da auditoria de 2026-10-30. Desde então foram implementadas, em três frentes:

@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom"
 import { authService } from "../services/auth.service"
 import { useAuth } from "../context/AuthContext"
 import { Icon } from "../components/ui/Icon"
-import { mensagemPorStatus } from "../lib/apiErrors"
+import { extrairMensagemErro } from "../lib/apiErrors"
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -23,7 +23,7 @@ export default function LoginPage() {
       setSession(res.user)
       navigate("/buscar")
     } catch (err) {
-      setErro(mensagemPorStatus(err, "Erro ao fazer login"))
+      setErro(extrairMensagemErro(err, "Erro ao fazer login"))
     } finally {
       setLoading(false)
     }

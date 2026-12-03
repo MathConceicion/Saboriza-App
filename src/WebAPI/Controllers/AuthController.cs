@@ -78,7 +78,7 @@ public sealed class AuthController : ControllerBase
     public async Task<IActionResult> Login([FromBody] LoginDto dto, CancellationToken ct)
     {
         var usuario = await _db.Usuarios.Include(u => u.Vendedor).ThenInclude(v => v!.Loja).FirstOrDefaultAsync(u => u.Email == dto.Email.ToLower(), ct);
-        if (usuario is null || !PasswordHasher.Verify(dto.Senha, usuario.SenhaHash))
+        if (usuario is null || usuario.IsBloqueado || !PasswordHasher.Verify(dto.Senha, usuario.SenhaHash))
             return Unauthorized(new { error = "Credenciais inválidas." });
         var vendorId = usuario.Vendedor?.Status == StatusVendedor.Aprovado ? usuario.Vendedor.Id : (Guid?)null;
         var lojaId = usuario.Vendedor?.Loja?.Id;
@@ -122,7 +122,7 @@ public sealed class AuthController : ControllerBase
         var userIdStr = principal.FindFirst("sub")?.Value ?? principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? principal.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
         if (!Guid.TryParse(userIdStr, out var userId)) return Unauthorized(new { error = "Refresh token inválido." });
         var usuario = await _db.Usuarios.Include(u => u.Vendedor).ThenInclude(v => v!.Loja).FirstOrDefaultAsync(u => u.Id == userId, ct);
-        if (usuario is null) return Unauthorized();
+        if (usuario is null || usuario.IsBloqueado) return Unauthorized();
         var vendorId2 = usuario.Vendedor?.Status == StatusVendedor.Aprovado ? usuario.Vendedor.Id : (Guid?)null;
         var lojaId2 = usuario.Vendedor?.Loja?.Id;
         var lojaStatus2 = usuario.Vendedor?.Status.ToString();

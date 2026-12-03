@@ -4,6 +4,10 @@ Data: 2026-10-30
 Atualizado em: 2026-11-27 com o roteiro de validação no Docker
 Base: auditoria completa registrada em `ESTADO_ATUAL.md` e `PROGRESSO_CONTINUACAO.md`
 
+## Atualização de 2026-12-02 — validação da entrega simulada
+
+O checklist abaixo segue válido como roteiro histórico das funcionalidades de 2026-11-27. A entrega simulada foi concluída em 2026-12-02 e entra na mesma validação no Docker: migrar com `20261201174203_EntregaSimulada` e `20261201174910_EntregaStatus`; testar `GET /api/entregas/estimar`, o seletor Retirada/Entrega no checkout, `GET /api/pedidos/{id}/acompanhamento` em `/pedido/:id`, o despacho e a confirmação por código pelo vendedor/admin, a coluna "Em entrega" no Kanban e `/admin/entregas`. Especificação vigente: `docs/features_spec.md` §6.
+
 ## Passo imediato (2026-11-27) — validar no Docker
 
 As funcionalidades de admin, solicitações e financeiro estão implementadas, mas **as duas migrations novas ainda não foram aplicadas em banco real**. Sem elas, os endpoints de solicitações e financeiro falham com `relation "Solicitacoes" does not exist` ou equivalente.

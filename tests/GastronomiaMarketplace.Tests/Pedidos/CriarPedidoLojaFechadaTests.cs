@@ -21,6 +21,21 @@ public sealed class CriarPedidoLojaFechadaTests : IClassFixture<PostgresFixture>
     public CriarPedidoLojaFechadaTests(PostgresFixture fixture) => _fixture = fixture;
 
     [Fact]
+    public async Task Vendedor_NaoDeveComprarNaPropriaLoja()
+    {
+        var dados = await SemearAsync(null);
+
+        using var db = CriarContexto();
+        var handler = new CriarPedidoCommandHandler(db, new RelogioFixo(SegundaAsDezDaManhaEmBrasilia));
+        var resultado = await handler.Handle(
+            new CriarPedidoCommand(dados.VendedorUsuarioId, dados.LojaId, [new CriarPedidoItemDto(dados.ProdutoId, 1)]),
+            CancellationToken.None);
+
+        Assert.False(resultado.IsSuccess);
+        Assert.Contains("própria loja", resultado.Error);
+    }
+
+    [Fact]
     public async Task LojaFechada_NaoDeveCriarPedido()
     {
         var dados = await SemearAsync("""[{"dia":1,"abertura":"09:00","fechamento":"18:00","ativo":false}]""");
@@ -73,15 +88,16 @@ public sealed class CriarPedidoLojaFechadaTests : IClassFixture<PostgresFixture>
         return new AppDbContext(opcoes);
     }
 
-    private async Task<(Guid UsuarioId, Guid LojaId, Guid ProdutoId)> SemearAsync(string? horarioJson)
+    private async Task<(Guid UsuarioId, Guid VendedorUsuarioId, Guid LojaId, Guid ProdutoId)> SemearAsync(string? horarioJson)
     {
         using var db = CriarContexto();
         await db.Database.MigrateAsync();
 
         var categoria = new CategoriaLoja("Pizzarias", $"pizzarias-{Guid.NewGuid():N}", 1);
         var usuario = new Usuario("Cliente Teste", $"cliente-{Guid.NewGuid()}@teste.local", "hash");
+        var vendedorUsuario = new Usuario("Vendedor Teste", $"vendedor-{Guid.NewGuid()}@teste.local", "hash");
         var vendedor = new Vendedor(
-            usuario.Id, "Pizzaria Teste", categoria.Id, "Rua Teste, 1", "01310-100",
+            vendedorUsuario.Id, "Pizzaria Teste", categoria.Id, "Rua Teste, 1", "01310-100",
             "11999999999", null, -23.561414, -46.656013);
         var localizacao = NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326)
             .CreatePoint(new Coordinate(-46.656013, -23.561414));
@@ -93,12 +109,13 @@ public sealed class CriarPedidoLojaFechadaTests : IClassFixture<PostgresFixture>
 
         db.CategoriasLoja.Add(categoria);
         db.Usuarios.Add(usuario);
+        db.Usuarios.Add(vendedorUsuario);
         db.Vendedores.Add(vendedor);
         db.Lojas.Add(loja);
         db.Produtos.Add(produto);
         await db.SaveChangesAsync();
 
-        return (usuario.Id, loja.Id, produto.Id);
+        return (usuario.Id, vendedorUsuario.Id, loja.Id, produto.Id);
     }
 
     private sealed class RelogioFixo : IClock

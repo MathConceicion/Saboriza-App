@@ -5,6 +5,10 @@ Branch: `feature/painel-administrativo`
 Último commit: `55082d2` — `feat: detalhes e exclusao de lojas e consulta de lojas por usuario no admin`
 Responsável: implementação assistida por IA
 
+## Atualização de 2026-12-02
+
+O registro abaixo descreve a sessão de 2026-11-27. O estado atual está na branch `feature/entrega-simulada`, com a entrega simulada ponta a ponta (domínio, handlers, endpoints, migrations, frontend e testes), documentada em `docs/features_spec.md` §6 e `docs/architecture.md` §8, além dos ajustes de autenticação e da regra que impede o vendedor de comprar na própria loja.
+
 ## 1. Objetivo desta sessão
 
 Atender ao pedido de completar o painel administrativo e as funcionalidades financeiras/solicitações do projeto final do curso. O trabalho foi dividido em três frentes, todas implementadas.

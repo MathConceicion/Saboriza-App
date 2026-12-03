@@ -22,7 +22,7 @@ apiClient.interceptors.response.use(
     const url = original?.url ?? ""
     const ehTentativaAuth = url.includes("/api/auth/login") || url.includes("/api/auth/registro") || url.includes("/api/auth/refresh")
     const ehVerificacaoSessao = url.includes("/api/auth/me")
-    if (error.response?.status === 401 && !original._retry && !ehTentativaAuth) {
+    if (error.response?.status === 401 && !original._retry && !ehTentativaAuth && !ehVerificacaoSessao) {
       if (isRefreshing) return new Promise((resolve, reject) => failedQueue.push({ resolve, reject }))
       original._retry = true
       isRefreshing = true
@@ -33,7 +33,7 @@ apiClient.interceptors.response.use(
       } catch (e) {
         processQueue(e)
         const emPaginaAuth = window.location.pathname === "/login" || window.location.pathname === "/registro"
-        if (!emPaginaAuth && !ehVerificacaoSessao) window.location.href = "/login"
+        if (!emPaginaAuth) window.location.href = "/login"
         return Promise.reject(e)
       } finally {
         isRefreshing = false
