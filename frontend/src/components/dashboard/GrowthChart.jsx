@@ -150,7 +150,7 @@ export function GrowthChart({ dados = [] }) {
             <div className="mt-2 flex justify-between gap-1 px-1 sm:gap-3 sm:px-2">
               {pontos.map((ponto, indice) => (
                 <div key={`${ponto.rotulo}-${indice}`} className="min-w-0 flex-1 text-center">
-                  <p className="truncate text-[10px] font-semibold text-neutral-600 sm:text-xs">{formatarValor(metricaSelecionada, ponto.valor)}</p>
+                  <p className="hidden truncate text-[10px] font-semibold text-neutral-600 sm:block sm:text-xs">{formatarValor(metricaSelecionada, ponto.valor)}</p>
                   <p className="truncate text-[10px] text-neutral-400 sm:text-xs">{ponto.rotulo}</p>
                 </div>
               ))}

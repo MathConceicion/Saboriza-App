@@ -139,7 +139,7 @@ export default function BuscarPage() {
             <h2 className="text-xl font-semibold">Lojas próximas a você</h2>
             <label className="text-sm text-neutral-600 flex items-center gap-2">
               Raio
-              <select value={raioKm} onChange={(e) => setRaioKm(Number(e.target.value))} className="h-9 rounded-lg border border-neutral-200 bg-white px-2">
+              <select value={raioKm} onChange={(e) => setRaioKm(Number(e.target.value))} className="h-11 rounded-lg border border-neutral-200 bg-white px-2">
                 <option value={5}>5 km</option>
                 <option value={10}>10 km</option>
                 <option value={20}>20 km</option>

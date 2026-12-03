@@ -112,7 +112,7 @@ export default function LojaPage() {
         </div>
       ) : null}
       {itens.length > 0 ? (
-        <div className="lg:hidden fixed bottom-4 left-4 right-4 z-30">
+        <div className="lg:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] left-4 right-4 z-40">
           <Button fullWidth onClick={() => setCarrinhoAberto(true)}>Ver carrinho • {formatPreco(total)}</Button>
         </div>
       ) : null}

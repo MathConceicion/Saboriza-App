@@ -47,7 +47,7 @@ export default function AdminAuditoriaPage() {
         <p className="text-sm text-neutral-600 sm:text-base">Registros imutáveis de ações administrativas na plataforma.</p>
       </div>
 
-      <form onSubmit={handleBuscar} className="mb-5 grid grid-cols-1 gap-2 rounded-xl border border-neutral-200 bg-white p-4 sm:mb-6 sm:grid-cols-3">
+      <form onSubmit={handleBuscar} className="mb-5 grid grid-cols-1 gap-2 rounded-xl border border-neutral-200 bg-white p-4 sm:mb-6 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-end">
         <Input placeholder="Entidade (ex: Usuario, Loja, Produto)" value={filtros.entidade} onChange={(e) => setFiltros({ ...filtros, entidade: e.target.value })} />
         <Input placeholder="Entidade ID" value={filtros.entidadeId} onChange={(e) => setFiltros({ ...filtros, entidadeId: e.target.value })} />
         <Input placeholder="Usuário ID" value={filtros.usuarioId} onChange={(e) => setFiltros({ ...filtros, usuarioId: e.target.value })} />

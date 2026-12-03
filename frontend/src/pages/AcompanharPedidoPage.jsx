@@ -78,10 +78,10 @@ export default function AcompanharPedidoPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="font-mono text-xs text-neutral-500">#{String(dados.pedidoId).slice(0, 8).toUpperCase()}</p>
           <h1 className="font-display text-2xl font-bold text-neutral-900">Acompanhar pedido</h1>
-          <p className="text-sm text-neutral-600">{dados.lojaNome} • {dados.lojaEndereco}</p>
+          <p className="break-words text-sm text-neutral-600">{dados.lojaNome} • {dados.lojaEndereco}</p>
         </div>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
@@ -105,8 +105,8 @@ export default function AcompanharPedidoPage() {
         {dados.modalidade === "Entrega" && dados.entregador ? (
           <section className="rounded-2xl border border-primary bg-primary/5 p-5">
             <h2 className="mb-3 text-base font-bold text-neutral-900">Seu entregador</h2>
-            <p className="font-semibold text-neutral-900">{dados.entregador.nome} ★ {String(dados.entregador.nota).replace(".", ",")}</p>
-            <p className="text-sm text-neutral-600">{dados.entregador.veiculo} • {dados.entregador.placa}</p>
+            <p className="break-words font-semibold text-neutral-900">{dados.entregador.nome} ★ {String(dados.entregador.nota).replace(".", ",")}</p>
+            <p className="break-words text-sm text-neutral-600">{dados.entregador.veiculo} • {dados.entregador.placa}</p>
             {ehCliente && dados.entregador.codigoEntrega ? (
               <>
                 <p className="mt-3 text-xs text-neutral-600">Código de entrega</p>

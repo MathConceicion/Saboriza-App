@@ -51,9 +51,9 @@ export default function PedidosVendedorPage() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-bold">Pedidos</h1>
+      <h1 className="font-display text-xl font-bold sm:text-2xl">Pedidos</h1>
       <p className="text-sm text-neutral-600 mt-1">Aprove novos pedidos e consulte o histórico com valores.</p>
-      <div className="flex gap-6 border-b border-neutral-200 mt-6 mb-8">
+      <div className="mt-6 mb-8 flex gap-4 overflow-x-auto border-b border-neutral-200 [overscroll-behavior-x:contain] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6">
         {abas.map((a) => (
           <button
             key={a.id}

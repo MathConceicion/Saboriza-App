@@ -47,7 +47,7 @@ export default function RegistroPage() {
       <div className="relative max-w-md w-full mx-auto px-4 py-14">
         <h1 className="font-display text-4xl font-bold text-center text-white">Cadastro</h1>
         <p className="text-sm text-white/80 text-center mt-2 mb-8">Crie sua conta e descubra <strong className="text-secondary">sabores artesanais</strong>!</p>
-        <div className="bg-white rounded-3xl shadow-lg p-8">
+        <div className="bg-white rounded-3xl shadow-lg p-6 sm:p-8">
           {global ? <p className="bg-danger/10 text-danger border border-danger rounded-2xl p-3 text-sm mb-4">{global}</p> : null}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <label className="flex items-center gap-2 rounded-full border border-transparent bg-neutral-100 px-4 h-12 focus-within:ring-2 focus-within:ring-primary focus-within:border-primary">

@@ -10,13 +10,14 @@ export default function AppShell() {
   const caminho = location.pathname
   const comRodape = ["/", "/buscar", "/vender"].includes(caminho)
   const semHeader = caminho === "/checkout" || caminho.startsWith("/vendedor") || ["/login", "/registro"].includes(caminho)
-  const semTabs = ["/checkout", "/login", "/registro"].includes(caminho) || caminho.startsWith("/vendedor") || caminho.startsWith("/admin")
+  const semTabs = ["/login", "/registro"].includes(caminho) || caminho.startsWith("/vendedor") || caminho.startsWith("/admin")
   const comTabs = !semTabs
+  const comEspacoParaTabs = comTabs && caminho !== "/checkout"
 
   return (
     <div className="min-h-screen flex flex-col">
       {semHeader ? null : <Header />}
-      <main className={["flex-1", comTabs ? "pb-20 lg:pb-0" : ""].join(" ")}>
+      <main className={["flex-1", comEspacoParaTabs ? "pb-[calc(env(safe-area-inset-bottom)+5rem)] lg:pb-0" : ""].join(" ")}>
         <Suspense fallback={null}>
           <Outlet />
         </Suspense>

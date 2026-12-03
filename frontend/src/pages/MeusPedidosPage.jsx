@@ -110,11 +110,11 @@ function PedidoCard({ pedido, destaque, onCancelado }) {
   return (
     <article className={["bg-white rounded-2xl border shadow-card p-5", destaque ? "border-primary" : "border-neutral-200"].join(" ")}>
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="font-bold">Pedido #{String(pedido.pedidoId).slice(0, 8).toUpperCase()}</p>
-          <p className="text-sm text-neutral-600">{pedido.lojaNome} • {formatDataHora(pedido.criadoEmUtc)}</p>
+          <p className="break-words text-sm text-neutral-600">{pedido.lojaNome} • {formatDataHora(pedido.criadoEmUtc)}</p>
         </div>
-        <span className="ml-auto font-bold text-primary whitespace-nowrap">{formatPreco(pedido.valorTotal ?? pedido.valorBruto)}</span>
+        <span className="ml-auto shrink-0 whitespace-nowrap font-bold text-primary">{formatPreco(pedido.valorTotal ?? pedido.valorBruto)}</span>
       </div>
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         <Badge tone={info.tone}>{info.label}</Badge>
@@ -122,7 +122,7 @@ function PedidoCard({ pedido, destaque, onCancelado }) {
       </div>
       <ul className="mt-3 pt-3 border-t border-neutral-100 text-sm text-neutral-600 flex flex-col gap-1">
         {(pedido.itensResumo ?? []).map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item} className="break-words">{item}</li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-center gap-4">

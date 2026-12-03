@@ -8,9 +8,9 @@ export function ProductCard({ id, nome, descricao, preco, imagemUrl, onAdd }) {
       <img src={imagemUrl} alt={nome} loading="lazy" className="h-40 w-full object-cover" />
       <div className="p-4 flex flex-col gap-2 flex-1">
         <span className="text-xs font-mono text-neutral-500">{String(id).slice(0, 8).toUpperCase()}</span>
-        <h3 className="font-semibold leading-tight">{nome}</h3>
+        <h3 className="min-w-0 break-words font-semibold leading-tight">{nome}</h3>
         <p className="text-sm text-neutral-600 line-clamp-2">{descricao}</p>
-        <div className="mt-auto flex items-center justify-between pt-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
           <span className="text-lg font-bold text-primary">{formatPreco(preco)}</span>
           <Button size="sm" onClick={() => onAdd(id)}>Adicionar</Button>
         </div>

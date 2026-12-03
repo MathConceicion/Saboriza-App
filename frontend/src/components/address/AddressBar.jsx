@@ -15,8 +15,8 @@ export function AddressBar({ valorInicial = "", erro, carregando, textoAjuda, on
         <div className="flex-1">
           <Input label="Buscando em" placeholder="Digite seu CEP (ex: 01310-100)" value={cep} onChange={(e) => setCep(e.target.value)} error={erro} inputMode="numeric" />
         </div>
-        <Button type="submit" loading={carregando}>Buscar</Button>
-        {mostrarLimpar ? <Button type="button" variant="ghost" onClick={() => { setCep(""); onLimpar() }}>Limpar</Button> : null}
+        <Button type="submit" loading={carregando} className="w-full sm:w-auto">Buscar</Button>
+        {mostrarLimpar ? <Button type="button" variant="ghost" onClick={() => { setCep(""); onLimpar() }} className="w-full sm:w-auto">Limpar</Button> : null}
       </form>
       {textoAjuda ? <p className="text-sm text-neutral-600 mt-2">{textoAjuda}</p> : null}
     </div>

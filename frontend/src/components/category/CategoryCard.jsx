@@ -6,7 +6,7 @@ export function CategoryCard({ nome, slug, iconeUrl, reservaUrl, ativa, onSelect
     <button
       onClick={() => onSelect(slug)}
       className={[
-        "flex flex-col items-center gap-2 p-2 rounded-2xl transition-all",
+        "flex flex-col items-center gap-1.5 rounded-2xl p-1.5 transition-all sm:gap-2 sm:p-2",
         ativa ? "bg-primary text-white shadow-md scale-105" : "bg-white hover:shadow-md hover:-translate-y-0.5",
         className,
       ].join(" ")}
@@ -18,9 +18,9 @@ export function CategoryCard({ nome, slug, iconeUrl, reservaUrl, ativa, onSelect
         onError={tratarErroImagemComFallback}
         alt={nome}
         loading="lazy"
-        className="h-20 w-20 rounded-full object-cover border-4 border-secondary"
+        className="h-16 w-16 rounded-full object-cover border-4 border-secondary sm:h-20 sm:w-20"
       />
-      <span className="text-sm font-medium">{nome}</span>
+      <span className="min-w-0 w-full break-words text-center text-xs font-medium sm:text-sm">{nome}</span>
     </button>
   )
 }
@@ -45,7 +45,7 @@ function classeDaCategoria(indice, total) {
 
 export function CategoryGrid({ categorias, categoriaAtiva, onSelectCategoria }) {
   return (
-    <div className="grid grid-cols-6 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
+    <div className="grid grid-cols-6 gap-2 sm:grid-cols-4 sm:gap-4 md:grid-cols-6 lg:grid-cols-8">
       {categorias.map((c, indice) => (
         <CategoryCard
           key={c.slug}

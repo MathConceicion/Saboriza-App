@@ -16,11 +16,11 @@ export function Modal({ open, onClose, title, children }) {
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-neutral-900/50" />
       <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-lg sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 className="pr-2 text-lg font-semibold sm:text-xl">{title}</h2>
+          <h2 className="min-w-0 break-words pr-2 text-lg font-semibold sm:text-xl">{title}</h2>
           <button
             type="button"
             onClick={onClose}

@@ -40,7 +40,7 @@ export default function AdminEntregasPage() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-neutral-900">Entregas em andamento</h1>
+          <h1 className="font-display text-xl font-bold text-neutral-900 sm:text-2xl">Entregas em andamento</h1>
           <p className="text-sm text-neutral-600">Simulacao de entrega para demonstracao</p>
         </div>
         <Button variant="secondary" size="sm" onClick={carregar}>Atualizar</Button>
@@ -50,7 +50,7 @@ export default function AdminEntregasPage() {
         <EmptyState titulo="Nenhuma entrega em andamento" descricao="Pedidos de entrega aparecerão aqui automaticamente." />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="border-b border-neutral-200 bg-neutral-100 text-xs uppercase text-neutral-500">
               <tr>
                 <th className="p-3">Pedido</th>

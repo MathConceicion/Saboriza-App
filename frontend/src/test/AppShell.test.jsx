@@ -34,10 +34,11 @@ describe("AppShell", () => {
     expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("aria-current", "page")
   })
 
-  it("não mostra abas no checkout", () => {
+  it("mantém as abas no checkout com a Sacola ativa", () => {
     renderShell("/checkout")
 
-    expect(screen.queryByRole("navigation", { name: "Navegação principal" })).toBeNull()
+    expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Sacola" })).toHaveAttribute("aria-current", "page")
   })
 
   it("não mostra abas no painel do vendedor", () => {

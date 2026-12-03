@@ -446,7 +446,7 @@ export default function CheckoutPage() {
         </main>
 
         {sacolaVazia ? null : (
-          <div className="sticky bottom-0 z-40 shrink-0 border-t border-neutral-200 bg-white px-4 pb-3 pt-2">
+          <div className="sticky bottom-[calc(env(safe-area-inset-bottom)_+_4.75rem)] z-40 shrink-0 border-t border-neutral-200 bg-white px-4 pb-3 pt-2 lg:bottom-0">
             {pedidoId ? (
               <Button fullWidth size="lg" variant="secondary" onClick={() => setModalAberto(true)}>
                 Continuar pagamento

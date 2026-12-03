@@ -8,9 +8,9 @@ const sideClasses = {
 export function Sheet({ open, onClose, side = "right", title, children }) {
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-neutral-900/50" />
-      <div className={["absolute bg-white shadow-lg p-4 overflow-y-auto", sideClasses[side]].join(" ")}>
+      <div className={["absolute bg-white shadow-lg overflow-y-auto p-4", side === "bottom" ? "pb-[calc(env(safe-area-inset-bottom)+1rem)]" : "", sideClasses[side]].join(" ")}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} aria-label="Fechar painel" className="text-neutral-600 hover:text-primary font-bold px-2">X</button>

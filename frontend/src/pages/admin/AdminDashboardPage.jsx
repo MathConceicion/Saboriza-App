@@ -100,7 +100,7 @@ export default function AdminDashboardPage() {
                 <Icon name={item.icone} className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
-            <p className="mt-2 truncate text-base font-bold tabular-nums text-neutral-900 min-[360px]:text-lg sm:mt-1 sm:text-xl">
+            <p className="mt-2 break-words text-base font-bold tabular-nums text-neutral-900 sm:mt-1 sm:text-lg lg:text-xl">
               {item.chave === "faturamentoGeral" ? formatPreco(dados?.[item.chave] ?? 0) : dados?.[item.chave] ?? "—"}
             </p>
           </Card>

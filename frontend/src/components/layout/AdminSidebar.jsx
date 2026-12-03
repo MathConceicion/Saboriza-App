@@ -189,12 +189,12 @@ export function AdminSidebar({ mobileOpen, onClose }) {
 
   return (
     <>
-      <aside className="hidden lg:flex sticky top-16 h-[calc(100vh-4rem)] w-64 shrink-0 flex-col bg-white border-r border-neutral-200">
+      <aside className="hidden lg:flex sticky top-16 h-[calc(100dvh-4rem)] w-64 shrink-0 flex-col bg-white border-r border-neutral-200">
         <SidebarContent />
       </aside>
 
       {mobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-[70] lg:hidden">
           <button
             type="button"
             onClick={onClose}
@@ -204,7 +204,7 @@ export function AdminSidebar({ mobileOpen, onClose }) {
           <aside
             id="admin-sidebar-mobile"
             aria-label="Menu de navegação"
-            className="relative flex h-full w-[85%] max-w-xs flex-col bg-white shadow-xl"
+            className="relative flex h-full w-[85%] max-w-xs flex-col bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-xl"
           >
             <SidebarContent onNavigate={onClose} />
           </aside>

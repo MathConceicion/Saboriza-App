@@ -140,7 +140,7 @@ export default function SolicitacoesPage() {
               <article key={s.id} className="rounded-xl border border-neutral-200 bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="font-semibold text-neutral-900">{s.titulo}</h2>
+                    <h2 className="break-words font-semibold text-neutral-900">{s.titulo}</h2>
                     <p className="mt-1 text-xs text-neutral-500">{formatDataHora(s.criadoEmUtc)}</p>
                   </div>
                   <Badge tone={info.tone}>{info.rotulo}</Badge>

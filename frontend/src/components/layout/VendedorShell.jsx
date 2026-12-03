@@ -71,7 +71,7 @@ export function VendedorShell() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 sm:px-6">
+      <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
           {location.pathname !== "/vendedor/dashboard" ? (
             <button type="button" onClick={handleVoltar} aria-label="Voltar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-primary">
@@ -138,7 +138,7 @@ export function VendedorShell() {
           <BlocoUsuario email={user?.email} />
         </aside>
         <div className="min-w-0 flex-1">
-          <nav className="flex gap-2 overflow-x-auto border-b border-neutral-200 bg-white px-4 py-3 lg:hidden" aria-label="Menu do vendedor">
+          <nav className="flex gap-1.5 overflow-x-auto border-b border-neutral-200 bg-white px-3 py-3 [overscroll-behavior-x:contain] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2 sm:px-4 lg:hidden" aria-label="Menu do vendedor">
             {grupos.flatMap((g) => g.itens).map((item) => (
               <NavLink
                 key={item.to}

@@ -106,7 +106,7 @@ export default function ConfiguracoesPage() {
     <div className="max-w-xl">
       <h2 className="text-xl font-semibold mb-2">Configurações da loja</h2>
       <p className="text-sm text-neutral-600 mb-4">{loja.categoriaNome} • {loja.enderecoComercial} — {loja.cep}</p>
-      <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded-xl border border-neutral-200">
+      <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
         <Input name="nome" label="Nome da loja" required defaultValue={loja.nome} error={getFieldError(errors, "Nome")} />
         <Input name="descricao" label="Descrição" defaultValue={loja.descricao ?? ""} error={getFieldError(errors, "Descricao")} />
         <HorariosSemanaisEditor dias={dias} onChange={setDias} erros={errosHorarios} />

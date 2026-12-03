@@ -272,7 +272,7 @@ export default function AdminNotificacoesPage() {
                   <span className="ml-auto text-xs text-neutral-400">{formatDataHora(n.criadoEmUtc)}</span>
                 </div>
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-medium text-neutral-900">{n.titulo}</h3>
+                  <h3 className="min-w-0 break-words text-sm font-medium text-neutral-900">{n.titulo}</h3>
                   {n.url ? (
                     <Button
                       size="sm"
