@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using GastronomiaMarketplace.Application.Common.Exceptions;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Common.Models;
+using GastronomiaMarketplace.Application.Pedidos.Notificacoes;
 using GastronomiaMarketplace.Domain.Enums;
 using GastronomiaMarketplace.Domain.Exceptions;
 
@@ -44,6 +45,7 @@ public sealed class CancelarPedidoCommandHandler : IRequestHandler<CancelarPedid
         {
             return Result.Failure(ex.Message);
         }
+        NotificacaoPedidoHelper.Adicionar(_db, pedido, "Pedido cancelado", "Seu pedido foi cancelado.");
 
         if (statusAnterior is StatusPedido.EmPreparo or StatusPedido.ProntoParaRetirada)
         {

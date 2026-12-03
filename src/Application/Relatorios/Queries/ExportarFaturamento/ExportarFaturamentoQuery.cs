@@ -22,7 +22,7 @@ public sealed class ExportarFaturamentoQueryHandler : IRequestHandler<ExportarFa
     {
         var lancamentos = await _db.Pedidos
             .AsNoTracking()
-            .Where(p => p.Status == StatusPedido.Finalizado)
+            .Where(p => p.Status == StatusPedido.Finalizado || p.Status == StatusPedido.Entregue)
             .Where(p => p.CriadoEmUtc >= request.De && p.CriadoEmUtc <= request.Ate)
             .Where(p => p.TaxaComissaoValor != null)
             .Select(p => new

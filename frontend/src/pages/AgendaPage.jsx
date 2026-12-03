@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { agendaService } from "../services/agenda.service"
+import { entregasService } from "../services/entregas.service"
 import { useUi } from "../context/UiContext"
 import { AgendaKanban } from "../components/dashboard/AgendaKanban"
 import { Skeleton } from "../components/ui/Skeleton"
@@ -10,6 +11,7 @@ import { mensagemPorStatus } from "../lib/apiErrors"
 export default function AgendaPage() {
   const { showToast } = useUi()
   const [itens, setItens] = useState([])
+  const [entregas, setEntregas] = useState([])
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState(null)
   const [avancandoId, setAvancandoId] = useState(null)
@@ -25,6 +27,10 @@ export default function AgendaPage() {
         setErro(mensagemPorStatus(e, "Não foi possível carregar a agenda."))
       })
       .finally(() => setLoading(false))
+    entregasService
+      .listarDaLoja()
+      .then((r) => setEntregas(r.items ?? r ?? []))
+      .catch(() => setEntregas([]))
   }
 
   useEffect(() => {
@@ -56,7 +62,7 @@ export default function AgendaPage() {
         </div>
       ) : null}
       {!loading && !erro && itens.length === 0 ? <EmptyState titulo="Agenda vazia" descricao="Nenhum pedido aprovado hoje ainda." /> : null}
-      {!loading && !erro && itens.length > 0 ? <AgendaKanban itens={itens} avancandoId={avancandoId} onAvancar={handleAvancar} /> : null}
+      {!loading && !erro && itens.length > 0 ? <AgendaKanban itens={itens} entregas={entregas} avancandoId={avancandoId} onAvancar={handleAvancar} /> : null}
     </div>
   )
 }

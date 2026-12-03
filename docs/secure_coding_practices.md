@@ -675,3 +675,5 @@ builder.Services.AddHealthChecks()
 - [ ] Registrar interceptor em `AddDbContext` e garantir que `AuditLog` não se auto-audita.
 - [ ] Configurar Serilog sem logar dados sensíveis; mascarar `cpf`, `alergias`, `Authorization`.
 - [ ] Escrever testes de integração para 403, 429 e XSS sanitizado.
+- [ ] Mapear `RegraDeNegocioException` para 400 no `ExceptionHandlingMiddleware` (evita 500 em transições inválidas).
+- [ ] Bloquear a criação de pedido na própria loja e expor o código de entrega somente ao cliente dono do pedido.

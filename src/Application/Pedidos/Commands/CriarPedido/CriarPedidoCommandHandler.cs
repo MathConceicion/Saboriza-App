@@ -5,17 +5,22 @@ using Microsoft.EntityFrameworkCore;
 using GastronomiaMarketplace.Application.Common.Helpers;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Common.Models;
+using GastronomiaMarketplace.Application.Entregas.Queries.CalcularEntrega;
 using GastronomiaMarketplace.Domain.Entities;
+using GastronomiaMarketplace.Domain.Enums;
+using GastronomiaMarketplace.Domain.ValueObjects;
 
 public sealed class CriarPedidoCommandHandler : IRequestHandler<CriarPedidoCommand, Result<Guid>>
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private readonly IMediator? _mediator;
 
-    public CriarPedidoCommandHandler(IAppDbContext db, IClock clock)
+    public CriarPedidoCommandHandler(IAppDbContext db, IClock clock, IMediator? mediator = null)
     {
         _db = db;
         _clock = clock;
+        _mediator = mediator;
     }
 
     public async Task<Result<Guid>> Handle(CriarPedidoCommand request, CancellationToken ct)
@@ -41,9 +46,29 @@ public sealed class CriarPedidoCommandHandler : IRequestHandler<CriarPedidoComma
             if (!produto.Ativo || !produto.Aprovado) return Result<Guid>.Failure($"Produto {produto.Nome} não disponível.");
             itensPedido.Add(new ItemPedido(produto.Id, produto.Nome, produto.Preco, dto.Quantidade, produto.Ativo));
         }
-        var pedido = Pedido.Criar(request.ClienteId, request.LojaId, itensPedido, cliente.NomeCompleto);
+        decimal taxaEntrega = 0m;
+        int etaMinutos = 0;
+        double distanciaKm = 0;
+        if (request.Modalidade == ModalidadeEntrega.Entrega)
+        {
+            if (_mediator is null) return Result<Guid>.Failure("Serviço de cálculo de entrega indisponível.");
+            var estimativa = await _mediator.Send(new CalcularEntregaQuery(request.LojaId, request.Cep, request.Latitude, request.Longitude), ct);
+            if (!estimativa.IsSuccess) return Result<Guid>.Failure(estimativa.Error ?? "Erro ao calcular a entrega.");
+            taxaEntrega = estimativa.Value!.TaxaEntrega;
+            etaMinutos = estimativa.Value.EtaMinutos;
+            distanciaKm = estimativa.Value.DistanciaKm;
+        }
+        var pedido = Pedido.Criar(
+            request.ClienteId,
+            request.LojaId,
+            itensPedido,
+            cliente.NomeCompleto,
+            request.Modalidade,
+            new Dinheiro(taxaEntrega, "BRL"),
+            etaMinutos,
+            distanciaKm);
         _db.Pedidos.Add(pedido);
-        _db.Pagamentos.Add(new Pagamento(pedido.Id, pedido.ValorBruto.Valor));
+        _db.Pagamentos.Add(new Pagamento(pedido.Id, pedido.ValorTotal.Valor));
         await _db.SaveChangesAsync(ct);
         return Result<Guid>.Success(pedido.Id);
     }

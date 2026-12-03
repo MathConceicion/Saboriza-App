@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using GastronomiaMarketplace.Application.Common.Exceptions;
+using GastronomiaMarketplace.Domain.Exceptions;
 
 public sealed class ExceptionHandlingMiddleware
 {
@@ -44,6 +45,12 @@ public sealed class ExceptionHandlingMiddleware
         catch (ForbiddenException ex)
         {
             ctx.Response.StatusCode = (int)HttpStatusCode.Forbidden;
+            await ctx.Response.WriteAsJsonAsync(new { error = ex.Message });
+        }
+        catch (RegraDeNegocioException ex)
+        {
+            _logger.LogWarning(ex, "Regra de negócio violada");
+            ctx.Response.StatusCode = (int)HttpStatusCode.BadRequest;
             await ctx.Response.WriteAsJsonAsync(new { error = ex.Message });
         }
         catch (ConflitoException ex)

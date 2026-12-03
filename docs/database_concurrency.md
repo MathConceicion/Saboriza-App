@@ -182,7 +182,7 @@ CREATE TABLE "Pedidos" (
     "Id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "ClienteId" uuid NOT NULL REFERENCES "Usuarios"("Id") ON DELETE RESTRICT,
     "LojaId" uuid NOT NULL REFERENCES "Lojas"("Id") ON DELETE RESTRICT,
-    "Status" smallint NOT NULL DEFAULT 1, -- 1=Pendente, 2=EmPreparo, 3=ProntoParaRetirada, 4=Finalizado, 5=Cancelado
+    "Status" smallint NOT NULL DEFAULT 1, -- 1=Pendente, 2=EmPreparo, 3=ProntoParaRetirada, 4=Finalizado, 5=Cancelado, 6=EmEntrega, 7=Entregue
     "ValorBruto" numeric(10,2) NOT NULL CHECK ("ValorBruto" >= 0),
     "TaxaComissaoPercentual" numeric(5,2) NULL,
     "TaxaComissaoValor" numeric(10,2) NULL CHECK ("TaxaComissaoValor" IS NULL OR "TaxaComissaoValor" >= 0),
@@ -195,7 +195,7 @@ CREATE TABLE "Pedidos" (
     "CriadoEmUtc" timestamptz NOT NULL DEFAULT now(),
     "AtualizadoEmUtc" timestamptz NULL,
     "IsDeleted" boolean NOT NULL DEFAULT false,
-    CONSTRAINT "CK_Pedidos_Status" CHECK ("Status" IN (1,2,3,4,5)),
+    CONSTRAINT "CK_Pedidos_Status" CHECK ("Status" IN (1,2,3,4,5,6,7)),
     CONSTRAINT "CK_Pedidos_Comissao_Consistencia" CHECK (
         ("TaxaComissaoValor" IS NULL AND "ValorLiquidoVendedor" IS NULL) OR
         ("TaxaComissaoValor" IS NOT NULL AND "ValorLiquidoVendedor" IS NOT NULL AND "ValorBruto" = "TaxaComissaoValor" + "ValorLiquidoVendedor")
@@ -325,6 +325,21 @@ CREATE TABLE "Estoques" (
 | `HorarioFuncionamentoJson` | `jsonb` | `string` (JSON) | |
 | `ValoresAntigos` | `jsonb` | `string` (JSON) | audit delta |
 | `xmin` | `xid` | `uint` | RowVersion — ver §2 |
+
+### 1.6. Colunas de entrega simulada
+
+As migrations `20261201174203_EntregaSimulada` e `20261201174910_EntregaStatus` acrescentam a `"Pedidos"`:
+
+| Coluna | Tipo | Uso |
+|---|---|---|
+| `Modalidade` | `smallint` | 1=Retirada (padrão), 2=Entrega |
+| `TaxaEntrega` | `numeric(10,2)` | calculada no backend, nunca confiada ao cliente |
+| `EtaMinutos` | `integer` | prazo estimado usado no progresso da rota |
+| `DistanciaKm` | `double precision` | distância geodésica PostGIS ou fallback 3 km |
+| `SaiuParaEntregaEmUtc` | `timestamptz` | início do trajeto; `null` até o despacho |
+| `EntregueEmUtc` | `timestamptz` | confirmação pelo código de 4 dígitos |
+
+`PedidoConfiguration` mapeia essas colunas; o snapshot inclui todas. O código de entrega não é coluna: é derivado de forma determinística do `PedidoId` em `EntregadorFicticioService` e exposto apenas ao cliente em `AcompanhamentoDto`.
 
 ---
 

@@ -35,7 +35,7 @@ public sealed class MetricasRecorrentesQueryHandler : IRequestHandler<MetricasRe
 
         var comissoes = await _db.Pedidos
             .AsNoTracking()
-            .Where(p => p.Status == StatusPedido.Finalizado)
+            .Where(p => p.Status == StatusPedido.Finalizado || p.Status == StatusPedido.Entregue)
             .Where(p => p.CriadoEmUtc >= inicio && p.CriadoEmUtc <= fim)
             .Where(p => p.TaxaComissaoValor != null)
             .Select(p => p.TaxaComissaoValor!.Valor)

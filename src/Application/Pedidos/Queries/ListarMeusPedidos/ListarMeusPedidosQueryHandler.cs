@@ -24,7 +24,8 @@ public sealed class ListarMeusPedidosQueryHandler : IRequestHandler<ListarMeusPe
                 p.ValorBruto.Valor,
                 p.CriadoEmUtc,
                 p.PixSimuladoEmUtc != null,
-                p.Itens.Select(i => $"{i.Quantidade}x {i.ProdutoNomeSnapshot}").ToList()))
+                p.Itens.Select(i => $"{i.Quantidade}x {i.ProdutoNomeSnapshot}").ToList(),
+                p.ValorBruto.Valor + p.TaxaEntrega.Valor))
             .ToListAsync(ct);
     }
 }

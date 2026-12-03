@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Common.Models;
+using GastronomiaMarketplace.Application.Pedidos.Notificacoes;
 using GastronomiaMarketplace.Domain.Enums;
 
 public sealed class RecusarPedidoCommandHandler : IRequestHandler<RecusarPedidoCommand, Result<Guid>>
@@ -42,6 +43,9 @@ public sealed class RecusarPedidoCommandHandler : IRequestHandler<RecusarPedidoC
 
         var motivo = string.IsNullOrWhiteSpace(request.Motivo) ? null : request.Motivo.Trim();
         pedido.Recusar(motivo, _clock.UtcNow);
+        NotificacaoPedidoHelper.Adicionar(_db, pedido, "Pedido recusado", motivo is null
+            ? "O vendedor recusou seu pedido."
+            : $"O vendedor recusou seu pedido: {motivo}");
 
         try
         {

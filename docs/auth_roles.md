@@ -873,6 +873,12 @@ COMMIT;
 | `PATCH /api/admin/produtos/{id}/aprovar` | ❌ 403 | ❌ 403 | ❌ 403 | ✅ |
 | `GET /api/admin/relatorios/faturamento` | ❌ 403 | ❌ 403 | ❌ 403 | ✅ |
 | `GET /api/admin/audit-logs` | ❌ 403 | ❌ 403 | ❌ 403 | ✅ |
+| `GET /api/pedidos/{id}/acompanhamento` | ✅ (só seus; vê código) | ✅ (só da sua loja) | ❌ 403 | ✅ |
+| `POST /api/pedidos/{id}/saiu-para-entrega` | ❌ 403 | ✅ (só da sua loja) | ❌ 403 | ✅ |
+| `POST /api/pedidos/{id}/confirmar-entrega` | ❌ 403 | ✅ (só da sua loja) | ❌ 403 | ✅ |
+| `GET /api/vendedor/entregas` | ❌ 403 | ✅ (só da sua loja) | ❌ 403 | ✅ |
+
+O código de confirmação de entrega de 4 dígitos é uma exceção deliberada à regra de que o dono do recurso vê todos os seus dados: `AcompanharPedidoQuery` devolve `CodigoEntrega` somente quando `Pedido.ClienteId == SolicitanteId`. Vendedor e admin recebem nome/veículo/placa/prazo, mas não o código — o cliente informa o código pessoalmente ao entregador, que o digita para concluir a entrega.
 
 ---
 

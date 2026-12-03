@@ -41,6 +41,7 @@ using GastronomiaMarketplace.Application.Notificacoes.Queries.ContarNaoLidas;
 using GastronomiaMarketplace.Application.Notificacoes.Commands.MarcarNotificacaoLida;
 using GastronomiaMarketplace.Application.Notificacoes.Commands.EnviarComunicadoGeral;
 using GastronomiaMarketplace.Application.Notificacoes.Commands.EnviarNotificacaoLoja;
+using GastronomiaMarketplace.Application.Pedidos.Queries.ListarEntregasEmAndamento;
 using GastronomiaMarketplace.Domain.Enums;
 using GastronomiaMarketplace.Infrastructure.Persistence;
 
@@ -57,6 +58,13 @@ public sealed class AdminController : ControllerBase
         _db = db;
         _mediator = mediator;
         _currentUser = currentUser;
+    }
+
+    [HttpGet("entregas")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ListarEntregas(CancellationToken ct)
+    {
+        return Ok(await _mediator.Send(new ListarEntregasEmAndamentoQuery(), ct));
     }
 
     [HttpGet("vendedores")]
@@ -165,7 +173,7 @@ public sealed class AdminController : ControllerBase
     [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> Faturamento([FromQuery] DateTime de, [FromQuery] DateTime ate, CancellationToken ct)
     {
-        var baseQuery = _db.Pedidos.AsNoTracking().Where(p => p.Status == Domain.Enums.StatusPedido.Finalizado).Where(p => p.CriadoEmUtc >= de && p.CriadoEmUtc <= ate).Where(p => p.TaxaComissaoValor != null);
+        var baseQuery = _db.Pedidos.AsNoTracking().Where(p => p.Status == Domain.Enums.StatusPedido.Finalizado || p.Status == Domain.Enums.StatusPedido.Entregue).Where(p => p.CriadoEmUtc >= de && p.CriadoEmUtc <= ate).Where(p => p.TaxaComissaoValor != null);
         var valores = await baseQuery.Select(p => new { Bruto = p.ValorBruto.Valor, Comissao = p.TaxaComissaoValor!.Valor, Liquido = p.ValorLiquidoVendedor!.Valor, p.LojaId, LojaNome = p.Loja.Nome }).ToListAsync(ct);
         var totalBruto = valores.Sum(x => x.Bruto);
         var totalComissao = valores.Sum(x => x.Comissao);

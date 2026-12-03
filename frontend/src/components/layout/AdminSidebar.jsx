@@ -37,6 +37,12 @@ const menuItens = [
     ],
   },
   {
+    grupo: "Logística",
+    itens: [
+      { id: "entregas", titulo: "Entregas", icone: "cart", rota: "/admin/entregas" },
+    ],
+  },
+  {
     grupo: "Financeiro",
     itens: [
       { id: "relatorios", titulo: "Relatórios", icone: "chart", rota: "/admin/relatorios" },

@@ -456,7 +456,15 @@ HybridButton.propTypes = {}
 
 ---
 
-## 5. Checklist UI Spec (JavaScript Puro)
+## 5. Telas de entrega
+
+**Checkout (`/checkout`):** as opções são "Retirada na loja / Sem taxa de entrega" e "Entrega / Taxa por distância". Com `Entrega`, os campos CEP, Número e Endereço são obrigatórios; o card de taxa só aparece depois que CEP e endereço estão preenchidos e usa o padrão iFood de rótulo "Entrega padrão • R$ X,XX • YY min", sem palavras como "simulada". "Fazer pedido" bloqueia se o endereço estiver ausente ou se o cálculo falhar.
+
+**Acompanhamento (`/pedido/:id`):** cabeçalho com status, resumo (subtotal, taxa de entrega, total, distância e prazo), card "Seu entregador" e card "Rota da entrega" com progresso. A linha do tempo marca: Pedido confirmado, Em preparo, Pronto para retirada, Saiu para entrega e Entregue (ou Finalizado na retirada). O código de 4 dígitos aparece somente para o cliente dono do pedido, com a instrução de informá-lo pessoalmente ao entregador.
+
+Vendedor/admin veem "Ações de entrega" apenas quando aplicável: "Saiu para entrega" no status `ProntoParaRetirada` e campo + botão "Confirmar entrega" no status `EmEntrega`. O texto orienta a pedir o código ao cliente no momento da entrega. O Kanban usa "Saiu para entrega" em pedidos de entrega e "Finalizar" apenas na retirada.
+
+## 6. Checklist UI Spec (JavaScript Puro)
 
 - [ ] Configurar `tailwind.config.js` com paleta Saboriza `#C1272D/#F8BBD0/#F2C14E` e `globals.css` com variáveis
 - [ ] Implementar `Header.jsx` + `HybridButton.jsx` com `useAuth().isVendorAprovado` e navegação `useNavigate` do React Router DOM

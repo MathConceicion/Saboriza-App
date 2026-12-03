@@ -2,8 +2,9 @@
 
 > **Foco:** Busca por proximidade (estilo Trinks) + Categorias + Motor de comissões e PIX fictício + **Agenda/Cronograma de Produção**
 > **Stack:** EF Core 10 + Npgsql + NetTopologySuite + PostgreSQL PostGIS (`geography`)
-> **Versão:** 1.1 — 2026-09-09 — **Atualizado com Módulo Agenda (Aprovação ➔ Entrada na Agenda)**
+> **Versão:** 1.2 — 2026-12-02 — **Atualizado com Entrega Simulada (Modalidade, Taxa, Entregador e Acompanhamento)**
 > **Changelog 1.1:** Nova seção 4 com entidade `ItemAgenda`, fluxo de automação atômico, queries `ListarAgendaDoDia`, endpoints `/api/vendedor/agenda` e ordenação cronológica.
+> **Changelog 1.2:** Nova seção 6 com entrega simulada: `ModalidadeEntrega`, taxa/ETA por distância, entregador fictício, código de entrega restrito ao cliente, status `EmEntrega`/`Entregue`, endpoints de estimativa/despacho/confirmação/acompanhamento e integração com faturamento.
 
 ---
 
@@ -1043,7 +1044,59 @@ PATCH  /api/vendedor/agenda/{agendaId}/avancar  { novoStatus: "Finalizado" }
 
 ---
 
-## 6. Checklist para o Agente
+## 6. Entrega Simulada (MVP acadêmico)
+
+### 6.1. Modalidades e cálculo
+
+O pedido nasce com `ModalidadeEntrega.Retirada` (padrão) ou `ModalidadeEntrega.Entrega`. Na entrega, o backend **sempre recalcula** taxa, ETA e distância no `CriarPedidoCommandHandler` via `CalcularEntregaQuery`; valores enviados pelo cliente são ignorados. Não existe fallback baseado em `DistanciaKm` do cliente.
+
+| Distância | Taxa | ETA |
+|---|---|---|
+| Até 3 km | R$ 5,90 | 25 min |
+| Crescente até 25 km | R$ 5,90 a R$ 25,00 | 25 a 60 min |
+| CEP sem coordenada | fallback de 3 km, marcado como `estimado` | 25 min |
+
+Implementação: `src/Domain/Services/TaxaEntregaCalculator.cs`. Distância geodésica via PostGIS (`Localizacao.Distance`), com fallback determinístico quando a geocodificação falha.
+
+### 6.2. Entregador e código de entrega
+
+`EntregadorFicticioService.Gerar(PedidoId)` deriva de forma determinística (SHA-256 do `Guid`) nome, veículo, placa, nota e código de 4 dígitos. O código aparece **somente para o cliente dono do pedido**: `AcompanharPedidoQuery` compara `Pedido.ClienteId` com o solicitante e devolve `CodigoEntrega = null` para vendedor/admin. Padrão alinhado ao iFood: o cliente informa o código pessoalmente ao entregador, que o digita para confirmar.
+
+### 6.3. Fluxo de status
+
+```
+Pendente → EmPreparo → ProntoParaRetirada → EmEntrega → Entregue
+                                      ↘ Finalizado (somente Retirada)
+Cancelado em qualquer etapa
+```
+
+- `POST /api/pedidos/{id}/saiu-para-entrega` ou `PATCH /api/vendedor/agenda/{id}/avancar` com `EmEntrega`: transição `ProntoParaRetirada → EmEntrega`, grava `SaiuParaEntregaEmUtc` e notifica o cliente.
+- `POST /api/pedidos/{id}/confirmar-entrega`: exige modalidade `Entrega`, status `EmEntrega` e código correto; grava `EntregueEmUtc`, finaliza o `ItemAgenda` na mesma transação e notifica o cliente.
+- `AvancarStatusAgendaCommand` bloqueia `Finalizado` para pedidos de entrega que ainda não foram confirmados, evitando burlar o código.
+- Progresso da rota: `(agora - SaiuParaEntregaEmUtc) / EtaMinutos`, limitado a 95% até a confirmação e 100% quando `Entregue`.
+
+### 6.4. Endpoints e telas
+
+| Endpoint | Uso |
+|---|---|
+| `GET /api/entregas/estimar` | taxa/ETA por CEP ou coordenadas (anonímico) |
+| `GET /api/pedidos/{id}/acompanhamento` | resumo, passos, progresso e entregador |
+| `POST /api/pedidos/{id}/saiu-para-entrega` | despacho pelo vendedor/admin |
+| `POST /api/pedidos/{id}/confirmar-entrega` | confirmação com código |
+| `GET /api/vendedor/entregas` | entregas da loja do vendedor |
+| `GET /api/admin/entregas` | entregas em andamento no admin |
+
+Frontend: `/checkout` (seletor Retirada/Entrega e taxa só após endereço), `/pedido/:id` (acompanhamento), aba "Entregas" do vendedor, coluna "Em entrega" no Kanban e página `/admin/entregas`.
+
+### 6.5. Financeiro e testes
+
+O PIX fictício cobra `ValorTotal` (bruto + taxa de entrega) e calcula a comissão sobre `ValorBruto`, preservando `bruto = comissão + líquido`. Pedidos `Entregue` participam de faturamento, métricas, crescimento, dashboard, CSV e detalhe da loja no admin, além de `Finalizado`.
+
+Cobertura: `EntregaTransicoesTests`, `EntregadorFicticioTests`, `TaxaEntregaCalculatorTests` e `EntregaIntegracaoTests` (Postgres/Testcontainers), incluindo cálculo geodesético, recálculo no servidor, sequência aprovar → pronto → despachar → entregar, bloqueio de `Finalizado` sem código e notificações.
+
+---
+
+## 7. Checklist para o Agente
 
 - [ ] Habilitar PostGIS (`CREATE EXTENSION postgis`) e mapear `Loja.Localizacao` como `geography(Point,4326)` com índice GIST.
 - [ ] Implementar `HaversineCalculator` para fallback/testes e `ListarLojasProximasQueryHandler` com `IsWithinDistance` + `Distance` + `OrderBy`.
@@ -1056,3 +1109,7 @@ PATCH  /api/vendedor/agenda/{agendaId}/avancar  { novoStatus: "Finalizado" }
 - [ ] Implementar `ItemAgenda` + `AprovarPedidoCommandHandler` atômico (estoque + Pedido.AprovadoEmUtc + INSERT agenda) + `ListarAgendaDoDia` ordenado por `AprovadoEmUtc ASC`.
 - [ ] Endpoints `GET /api/vendedor/agenda` e `PATCH /api/vendedor/agenda/{id}/avancar` com sincronização de status Pedido ↔ Agenda.
 - [ ] Garantir que todos os cálculos monetários usam `decimal` + `MidpointRounding.AwayFromZero` + tipo `Dinheiro` Value Object.
+- [ ] Implementar `ModalidadeEntrega`, `TaxaEntregaCalculator` e `EntregadorFicticioService` determinístico.
+- [ ] Implementar `CalcularEntregaQuery`, `SaiuParaEntregaCommand`, `ConfirmarEntregaCommand` e `AcompanharPedidoQuery` com código restrito ao cliente.
+- [ ] Bloquear `Finalizado` para pedidos de entrega sem confirmação e sincronizar `ItemAgenda` ao confirmar.
+- [ ] Incluir `Entregue` em faturamento, dashboard, crescimento, CSV e detalhe da loja.

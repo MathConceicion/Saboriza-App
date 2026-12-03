@@ -34,6 +34,7 @@ public sealed class ListarAgendaDoDiaQueryHandler : IRequestHandler<ListarAgenda
                 a.Pedido.ClienteNomeSnapshot ?? string.Empty,
                 a.AprovadoEmUtc,
                 a.Status,
+                a.Pedido.Modalidade.ToString(),
                 a.Pedido.Itens.Select(i => $"{i.Quantidade}x {i.ProdutoNomeSnapshot}").ToList(),
                 a.Pedido.ValorBruto.Valor,
                 0

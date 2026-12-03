@@ -15,6 +15,8 @@ const STATUS_INFO = {
   3: { label: "Pronto para retirada", tone: "info" },
   4: { label: "Finalizado", tone: "success" },
   5: { label: "Cancelado", tone: "danger" },
+  6: { label: "Saiu para entrega", tone: "info" },
+  7: { label: "Entregue", tone: "success" },
 }
 
 function statusInfo(status) {
@@ -22,7 +24,7 @@ function statusInfo(status) {
 }
 
 function estaEmAndamento(pedido) {
-  return pedido.status !== 4 && pedido.status !== 5
+  return pedido.status !== 4 && pedido.status !== 5 && pedido.status !== 7
 }
 
 export default function MeusPedidosPage() {
@@ -112,7 +114,7 @@ function PedidoCard({ pedido, destaque, onCancelado }) {
           <p className="font-bold">Pedido #{String(pedido.pedidoId).slice(0, 8).toUpperCase()}</p>
           <p className="text-sm text-neutral-600">{pedido.lojaNome} • {formatDataHora(pedido.criadoEmUtc)}</p>
         </div>
-        <span className="ml-auto font-bold text-primary whitespace-nowrap">{formatPreco(pedido.valorBruto)}</span>
+        <span className="ml-auto font-bold text-primary whitespace-nowrap">{formatPreco(pedido.valorTotal ?? pedido.valorBruto)}</span>
       </div>
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         <Badge tone={info.tone}>{info.label}</Badge>
@@ -123,12 +125,15 @@ function PedidoCard({ pedido, destaque, onCancelado }) {
           <li key={item}>{item}</li>
         ))}
       </ul>
-      {destaque ? (
-        <div className="mt-3 flex flex-wrap items-center gap-4">
-          <Link to={`/loja/${pedido.lojaId}`} className="text-sm font-semibold text-primary hover:underline">Ver loja</Link>
-          <Button size="sm" variant="danger" loading={cancelando} onClick={handleCancelar}>Cancelar pedido</Button>
-        </div>
-      ) : null}
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        <Link to={`/pedido/${pedido.pedidoId}`} className="text-sm font-semibold text-primary hover:underline">Acompanhar pedido</Link>
+        {destaque ? (
+          <>
+            <Link to={`/loja/${pedido.lojaId}`} className="text-sm font-semibold text-primary hover:underline">Ver loja</Link>
+            <Button size="sm" variant="danger" loading={cancelando} onClick={handleCancelar}>Cancelar pedido</Button>
+          </>
+        ) : null}
+      </div>
     </article>
   )
 }
@@ -140,6 +145,7 @@ PedidoCard.propTypes = {
     lojaNome: PropTypes.string.isRequired,
     status: PropTypes.number.isRequired,
     valorBruto: PropTypes.number.isRequired,
+    valorTotal: PropTypes.number,
     criadoEmUtc: PropTypes.string.isRequired,
     pixSimulado: PropTypes.bool.isRequired,
     itensResumo: PropTypes.arrayOf(PropTypes.string),

@@ -47,5 +47,6 @@ public enum TipoNotificacao
     LojaSuspensa = 5,
     UsuarioBloqueado = 6,
     Sistema = 7,
-    Solicitacao = 8
+    Solicitacao = 8,
+    PedidoAtualizado = 9
 }

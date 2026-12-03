@@ -6,5 +6,7 @@ public enum StatusPedido
     EmPreparo = 2,
     ProntoParaRetirada = 3,
     Finalizado = 4,
-    Cancelado = 5
+    Cancelado = 5,
+    EmEntrega = 6,
+    Entregue = 7
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import PropTypes from "prop-types"
+import { Link } from "react-router-dom"
 import { pedidosService } from "../services/pedidos.service"
+import { entregasService } from "../services/entregas.service"
 import { agendaService } from "../services/agenda.service"
 import { useUi } from "../context/UiContext"
 import { Button } from "../components/ui/Button"
@@ -14,6 +16,7 @@ import { mensagemPorStatus } from "../lib/apiErrors"
 
 const abas = [
   { id: "aprovar", titulo: "A aprovar" },
+  { id: "entregas", titulo: "Entregas" },
   { id: "historico", titulo: "Histórico" },
 ]
 
@@ -31,6 +34,21 @@ function formatoDia(d) {
 
 export default function PedidosVendedorPage() {
   const [aba, setAba] = useState("aprovar")
+  const [entregas, setEntregas] = useState([])
+  const [carregandoEntregas, setCarregandoEntregas] = useState(false)
+
+  useEffect(() => {
+    if (aba !== "entregas") return undefined
+    let ativo = true
+    setCarregandoEntregas(true)
+    entregasService
+      .listarDaLoja()
+      .then((r) => { if (ativo) setEntregas(r ?? []) })
+      .catch(() => { if (ativo) setEntregas([]) })
+      .finally(() => { if (ativo) setCarregandoEntregas(false) })
+    return () => { ativo = false }
+  }, [aba])
+
   return (
     <div>
       <h1 className="font-display text-2xl font-bold">Pedidos</h1>
@@ -47,7 +65,9 @@ export default function PedidosVendedorPage() {
           </button>
         ))}
       </div>
-      {aba === "aprovar" ? <AbaAprovar /> : <AbaHistorico />}
+      {aba === "aprovar" ? <AbaAprovar /> : null}
+      {aba === "entregas" ? <AbaEntregas itens={entregas} carregando={carregandoEntregas} /> : null}
+      {aba === "historico" ? <AbaHistorico /> : null}
     </div>
   )
 }
@@ -173,6 +193,46 @@ function AbaAprovar() {
       </Modal>
     </>
   )
+}
+
+function AbaEntregas({ itens, carregando }) {
+  if (carregando) return <Skeleton variant="card" />
+  if (itens.length === 0) {
+    return <EmptyState titulo="Nenhuma entrega ativa" descricao="Pedidos com entrega aparecem aqui após ficarem prontos." />
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {itens.map((entrega) => (
+        <article key={entrega.pedidoId} className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">#{String(entrega.pedidoId).slice(0, 8).toUpperCase()} • {entrega.clienteNome}</p>
+            <p className="text-sm text-neutral-600">
+              {entrega.entregadorNome} • {entrega.etaMinutos} min
+            </p>
+            <p className="text-xs text-neutral-500">{formatDataHora(entrega.criadoEmUtc)}</p>
+          </div>
+          <span className="font-bold text-primary">{formatPreco(entrega.valorTotal)}</span>
+          <Badge tone={entrega.status === "Entregue" ? "success" : "info"}>{entrega.status}</Badge>
+          <Link to={`/pedido/${entrega.pedidoId}`} className="text-sm font-semibold text-primary hover:underline">Acompanhar</Link>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+AbaEntregas.propTypes = {
+  itens: PropTypes.arrayOf(
+    PropTypes.shape({
+      pedidoId: PropTypes.string.isRequired,
+      clienteNome: PropTypes.string,
+      entregadorNome: PropTypes.string,
+      etaMinutos: PropTypes.number,
+      valorTotal: PropTypes.number,
+      status: PropTypes.string,
+      criadoEmUtc: PropTypes.string,
+    })
+  ).isRequired,
+  carregando: PropTypes.bool.isRequired,
 }
 
 function FiltrosPedidos({ status, onStatus, data, onData, onAplicar, onLimpar }) {

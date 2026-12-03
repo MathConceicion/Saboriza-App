@@ -4,6 +4,7 @@ using GastronomiaMarketplace.Domain.Common;
 using GastronomiaMarketplace.Domain.Enums;
 using GastronomiaMarketplace.Domain.Events;
 using GastronomiaMarketplace.Domain.Exceptions;
+using GastronomiaMarketplace.Domain.Services;
 using GastronomiaMarketplace.Domain.ValueObjects;
 
 public sealed class Pedido : AggregateRoot
@@ -13,13 +14,20 @@ public sealed class Pedido : AggregateRoot
     public Guid LojaId { get; private set; }
     public Loja Loja { get; private set; } = null!;
     public StatusPedido Status { get; private set; }
+    public ModalidadeEntrega Modalidade { get; private set; } = ModalidadeEntrega.Retirada;
+    public Dinheiro TaxaEntrega { get; private set; } = Dinheiro.Zero("BRL");
+    public int EtaMinutos { get; private set; }
+    public double DistanciaKm { get; private set; }
     public Dinheiro ValorBruto { get; private set; } = Dinheiro.Zero("BRL");
+    public Dinheiro ValorTotal => new(ValorBruto.Valor + TaxaEntrega.Valor, "BRL");
     public decimal? TaxaComissaoPercentual { get; private set; }
     public Dinheiro? TaxaComissaoValor { get; private set; }
     public Dinheiro? ValorLiquidoVendedor { get; private set; }
     public string? PixPayload { get; private set; }
     public DateTime? PixSimuladoEmUtc { get; private set; }
     public DateTime? AprovadoEmUtc { get; private set; }
+    public DateTime? SaiuParaEntregaEmUtc { get; private set; }
+    public DateTime? EntregueEmUtc { get; private set; }
     public string? MotivoCancelamento { get; private set; }
     public string? ClienteNomeSnapshot { get; private set; }
 
@@ -28,22 +36,52 @@ public sealed class Pedido : AggregateRoot
 
     private Pedido() { }
 
-    private Pedido(Guid clienteId, Guid lojaId, List<ItemPedido> itens, string? clienteNomeSnapshot = null)
+    private Pedido(
+        Guid clienteId,
+        Guid lojaId,
+        List<ItemPedido> itens,
+        string? clienteNomeSnapshot,
+        ModalidadeEntrega modalidade,
+        Dinheiro taxaEntrega,
+        int etaMinutos,
+        double distanciaKm)
     {
         ClienteId = clienteId;
         LojaId = lojaId;
         Status = StatusPedido.Pendente;
         _itens = itens;
         ClienteNomeSnapshot = clienteNomeSnapshot;
+        Modalidade = modalidade;
+        TaxaEntrega = taxaEntrega;
+        EtaMinutos = etaMinutos;
+        DistanciaKm = distanciaKm;
         RecalcularTotais();
         AddDomainEvent(new PedidoCriadoEvent(Id, LojaId, ClienteId));
     }
 
-    public static Pedido Criar(Guid clienteId, Guid lojaId, List<ItemPedido> itens, string? clienteNomeSnapshot = null)
+    public static Pedido Criar(
+        Guid clienteId,
+        Guid lojaId,
+        List<ItemPedido> itens,
+        string? clienteNomeSnapshot = null,
+        ModalidadeEntrega modalidade = ModalidadeEntrega.Retirada,
+        Dinheiro? taxaEntrega = null,
+        int etaMinutos = 0,
+        double distanciaKm = 0)
     {
         if (itens.Count == 0) throw new RegraDeNegocioException("Pedido deve conter ao menos um item.");
         if (itens.Any(i => !i.ProdutoAtivo)) throw new RegraDeNegocioException("Produto inativo não pode ser pedido.");
-        return new Pedido(clienteId, lojaId, itens, clienteNomeSnapshot);
+        if (modalidade == ModalidadeEntrega.Entrega && taxaEntrega is null)
+            throw new RegraDeNegocioException("Taxa de entrega é obrigatória para pedidos com entrega.");
+        return new Pedido(
+            clienteId,
+            lojaId,
+            itens,
+            clienteNomeSnapshot,
+            modalidade,
+            taxaEntrega ?? Dinheiro.Zero("BRL"),
+            Math.Max(0, etaMinutos),
+            Math.Max(0, distanciaKm));
     }
 
     public void Aprovar(Guid atorVendorId, DateTime aprovadoEmUtc)
@@ -79,6 +117,31 @@ public sealed class Pedido : AggregateRoot
             throw new RegraDeNegocioException($"Transição inválida: {Status} -> Finalizado.");
         Status = StatusPedido.Finalizado;
         AtualizadoEmUtc = DateTime.UtcNow;
+    }
+
+    public void SaiuParaEntrega(DateTime saiuEmUtc)
+    {
+        if (Modalidade != ModalidadeEntrega.Entrega)
+            throw new RegraDeNegocioException("Pedido não é de entrega.");
+        if (Status != StatusPedido.ProntoParaRetirada)
+            throw new RegraDeNegocioException($"Transição inválida: {Status} -> EmEntrega.");
+        Status = StatusPedido.EmEntrega;
+        SaiuParaEntregaEmUtc = saiuEmUtc;
+        AtualizadoEmUtc = saiuEmUtc;
+    }
+
+    public void ConfirmarEntrega(string? codigo, DateTime entregueEmUtc)
+    {
+        if (Modalidade != ModalidadeEntrega.Entrega)
+            throw new RegraDeNegocioException("Pedido não é de entrega.");
+        if (Status != StatusPedido.EmEntrega)
+            throw new RegraDeNegocioException($"Transição inválida: {Status} -> Entregue.");
+        var esperado = EntregadorFicticioService.Gerar(Id).CodigoEntrega;
+        if (!string.Equals(codigo?.Trim(), esperado, StringComparison.Ordinal))
+            throw new RegraDeNegocioException("Código de entrega inválido.");
+        Status = StatusPedido.Entregue;
+        EntregueEmUtc = entregueEmUtc;
+        AtualizadoEmUtc = entregueEmUtc;
     }
 
     public void Cancelar(string? motivo = null)

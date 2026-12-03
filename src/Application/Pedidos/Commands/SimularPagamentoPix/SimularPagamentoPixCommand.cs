@@ -12,6 +12,7 @@ public sealed record PixSimuladoDto(
     string PixCopiaECola,
     string QrCodeBase64,
     decimal ValorBruto,
+    decimal ValorTotal,
     decimal TaxaComissao,
     decimal ValorLiquido,
     string Status
@@ -36,14 +37,14 @@ public sealed class SimularPagamentoPixCommandHandler : IRequestHandler<SimularP
         if (configuracao is null) return Result<PixSimuladoDto>.Failure("Configuração de comissão não encontrada.");
 
         var taxa = pedido.Loja.TaxaComissaoPercentual ?? configuracao.TaxaComissaoPadraoPercentual;
-        var pixPayload = GerarBrCodeFicticio(pedido.Id, pedido.ValorBruto.Valor);
+        var pixPayload = GerarBrCodeFicticio(pedido.Id, pedido.ValorTotal.Valor);
 
         pedido.RegistrarPagamentoPix(taxa, pixPayload);
 
         var pagamento = await _db.Pagamentos.FirstOrDefaultAsync(p => p.PedidoId == pedido.Id, ct);
         if (pagamento is null)
         {
-            pagamento = new Pagamento(pedido.Id, pedido.ValorBruto.Valor);
+            pagamento = new Pagamento(pedido.Id, pedido.ValorTotal.Valor);
             _db.Pagamentos.Add(pagamento);
         }
         pagamento.Confirmar(pixPayload, pedido.PixSimuladoEmUtc!.Value);
@@ -54,6 +55,7 @@ public sealed class SimularPagamentoPixCommandHandler : IRequestHandler<SimularP
             pixPayload,
             Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(pixPayload)),
             pedido.ValorBruto.Valor,
+            pedido.ValorTotal.Valor,
             pedido.TaxaComissaoValor!.Valor,
             pedido.ValorLiquidoVendedor!.Valor,
             "PAGO_FICTICIO"

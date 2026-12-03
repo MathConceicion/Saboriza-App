@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using GastronomiaMarketplace.Application.Common.Exceptions;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Common.Models;
+using GastronomiaMarketplace.Application.Pedidos.Notificacoes;
 using GastronomiaMarketplace.Domain.Entities;
 using GastronomiaMarketplace.Domain.Enums;
 
@@ -64,6 +65,7 @@ public sealed class AprovarPedidoCommandHandler : IRequestHandler<AprovarPedidoC
 
         var agora = _clock.UtcNow;
         pedido.Aprovar(request.AtorVendorId ?? pedido.Loja.VendedorId, agora);
+        NotificacaoPedidoHelper.Adicionar(_db, pedido, "Pedido em preparo", "Seu pedido foi confirmado e está em preparo.");
 
         var jaNaAgenda = await _db.ItensAgenda.AnyAsync(a => a.PedidoId == pedido.Id, ct);
         if (jaNaAgenda)

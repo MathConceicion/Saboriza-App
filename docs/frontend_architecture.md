@@ -873,7 +873,19 @@ ReactDOM.createRoot(document.getElementById("root")).render(
 
 ---
 
-## 8. Checklist de Implementação Frontend (JavaScript Puro)
+## 8. Módulo de entrega no frontend
+
+Arquivos acrescentados ao layout de §2:
+
+- `src/pages/AcompanharPedidoPage.jsx` (`/pedido/:id`): resumo, rota, linha do tempo, entregador e ações de entrega. Faz polling de `GET /api/pedidos/{id}/acompanhamento` a cada 15 s e oferece "Atualizar agora".
+- `src/pages/admin/AdminEntregasPage.jsx` (`/admin/entregas`): entregas em andamento para o admin.
+- `src/services/entregas.service.js`: `listarDaLoja()` e `listarEmAndamento()`; `pedidos.service.js` ganha `estimarEntrega`, `acompanhar`, `saiuParaEntrega` e `confirmarEntrega`.
+- `components/dashboard/AgendaKanban.jsx`: coluna "Em entrega" alimentada por `entregasService.listarDaLoja()`; em "Pronto", pedidos com `Modalidade === "Entrega"` exibem "Saiu para entrega" em vez de "Finalizar".
+- `CheckoutPage.jsx`: seletor Retirada/Entrega; taxa e prazo só aparecem após CEP + endereço preenchidos e são obrigatórios antes de criar o pedido.
+
+Regras de UI: o código de entrega só é renderizado quando `user.id === dados.clienteId`; as ações de despacho/confirmação só aparecem para `isAdmin || isVendorAprovado`. Nenhum token é lido pelo frontend — sessão continua em cookies `HttpOnly` via `withCredentials`.
+
+## 9. Checklist de Implementação Frontend (JavaScript Puro)
 
 - [ ] Criar projeto Vite com template `react` (JS, não TS) + Tailwind + React Router DOM + PropTypes + Axios
 - [ ] Configurar `vite.config.js` com alias `@` e proxy `/api`

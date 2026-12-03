@@ -17,6 +17,7 @@ import ProdutosPage from "../pages/ProdutosPage"
 import ConfiguracoesPage from "../pages/ConfiguracoesPage"
 import SolicitacoesPage from "../pages/SolicitacoesPage"
 import NotificacoesPage from "../pages/NotificacoesPage"
+import AcompanharPedidoPage from "../pages/AcompanharPedidoPage"
 import { VendedorShell } from "../components/layout/VendedorShell"
 const AdminDashboardPage = lazy(() => import("../pages/admin/AdminDashboardPage"))
 const AdminSolicitacoesLojasPage = lazy(() => import("../pages/admin/AdminSolicitacoesLojasPage"))
@@ -29,6 +30,7 @@ const AdminAuditoriaPage = lazy(() => import("../pages/admin/AdminAuditoriaPage"
 const AdminConfiguracoesPage = lazy(() => import("../pages/admin/AdminConfiguracoesPage"))
 const AdminRelatoriosPage = lazy(() => import("../pages/admin/AdminRelatoriosPage"))
 const AdminFinanceiroPage = lazy(() => import("../pages/admin/AdminFinanceiroPage"))
+const AdminEntregasPage = lazy(() => import("../pages/admin/AdminEntregasPage"))
 import AdminShell from "../components/layout/AdminShell"
 import ProtectedRoute from "./ProtectedRoute"
 import AppShell from "../components/layout/AppShell"
@@ -50,6 +52,11 @@ export const router = createBrowserRouter([
         path: "/meus-pedidos",
         element: <ProtectedRoute allowedRoles={["Cliente", "Vendedor", "Admin"]} />,
         children: [{ path: "", element: <MeusPedidosPage /> }],
+      },
+      {
+        path: "/pedido/:id",
+        element: <ProtectedRoute allowedRoles={["Cliente", "Vendedor", "Admin"]} />,
+        children: [{ path: "", element: <AcompanharPedidoPage /> }],
       },
       {
         path: "/solicitacoes",
@@ -110,6 +117,7 @@ export const router = createBrowserRouter([
           { path: "produtos", element: <AdminProdutosPage /> },
           { path: "relatorios", element: <AdminRelatoriosPage /> },
           { path: "financeiro", element: <AdminFinanceiroPage /> },
+          { path: "entregas", element: <AdminEntregasPage /> },
           { path: "notificacoes", element: <AdminNotificacoesPage /> },
           { path: "auditoria", element: <AdminAuditoriaPage /> },
           { path: "configuracoes", element: <AdminConfiguracoesPage /> },

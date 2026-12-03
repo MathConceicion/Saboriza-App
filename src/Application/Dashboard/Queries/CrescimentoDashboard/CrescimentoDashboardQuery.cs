@@ -44,7 +44,7 @@ public sealed class CrescimentoDashboardQueryHandler : IRequestHandler<Crescimen
 
         var pedidos = await _db.Pedidos
             .AsNoTracking()
-            .Where(p => p.Status == StatusPedido.Finalizado && p.CriadoEmUtc >= inicio && p.CriadoEmUtc < fim)
+            .Where(p => (p.Status == StatusPedido.Finalizado || p.Status == StatusPedido.Entregue) && p.CriadoEmUtc >= inicio && p.CriadoEmUtc < fim)
             .Select(p => new { p.CriadoEmUtc.Year, p.CriadoEmUtc.Month, Valor = p.ValorBruto.Valor })
             .ToListAsync(ct);
         var vendasPorMes = pedidos

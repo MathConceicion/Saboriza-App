@@ -10,6 +10,7 @@ public sealed record ItemAgendaDto(
     string ClienteNome,
     DateTime AprovadoEmUtc,
     Domain.Enums.StatusPedido Status,
+    string Modalidade,
     IReadOnlyList<string> ItensResumo,
     decimal ValorBruto,
     int PosicaoFila

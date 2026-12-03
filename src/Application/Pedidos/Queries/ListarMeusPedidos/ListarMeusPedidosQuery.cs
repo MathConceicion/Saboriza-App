@@ -12,4 +12,5 @@ public sealed record MeuPedidoDto(
     decimal ValorBruto,
     DateTime CriadoEmUtc,
     bool PixSimulado,
-    IReadOnlyList<string> ItensResumo);
+    IReadOnlyList<string> ItensResumo,
+    decimal ValorTotal = 0m);

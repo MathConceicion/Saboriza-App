@@ -48,9 +48,15 @@ export default function CheckoutPage() {
   const [modalAberto, setModalAberto] = useState(false)
   const [metodoModalAberto, setMetodoModalAberto] = useState(false)
   const [metodo, setMetodo] = useState("pix")
+  const [modalidade, setModalidade] = useState("retirada")
+  const [entrega, setEntrega] = useState(null)
+  const [calculandoEntrega, setCalculandoEntrega] = useState(false)
   const lojaFechada = loja?.abertoAgora === false
   const resumoHorarios = formatarHorariosSemanais(loja?.horariosSemanais)
   const sacolaVazia = itens.length === 0 && !pedidoId
+  const enderecoPreenchido = Boolean(cep && String(logradouro ?? endereco ?? "").trim())
+  const taxaEntrega = modalidade === "entrega" && enderecoPreenchido ? (entrega?.taxaEntrega ?? 0) : 0
+  const totalComTaxa = total + taxaEntrega
 
   useEffect(() => {
     if (!lojaId) return
@@ -59,6 +65,21 @@ export default function CheckoutPage() {
       .then((r) => setLoja(r))
       .catch(() => setLoja(null))
   }, [lojaId])
+
+  useEffect(() => {
+    if (modalidade !== "entrega" || !lojaId || !enderecoPreenchido) {
+      setEntrega(null)
+      return undefined
+    }
+    let ativo = true
+    setCalculandoEntrega(true)
+    pedidosService
+      .estimarEntrega({ lojaId, cep, latitude, longitude })
+      .then((r) => { if (ativo) setEntrega(r) })
+      .catch(() => { if (ativo) setEntrega(null) })
+      .finally(() => { if (ativo) setCalculandoEntrega(false) })
+    return () => { ativo = false }
+  }, [modalidade, lojaId, cep, latitude, longitude, enderecoPreenchido])
 
   useEffect(() => {
     const digitos = (cepDebounced ?? "").replace(/\D/g, "")
@@ -114,11 +135,36 @@ export default function CheckoutPage() {
       showToast(msg, "warning")
       return
     }
+    if (modalidade === "entrega" && !enderecoPreenchido) {
+      const msg = "Informe CEP e endereço de entrega."
+      setErro(msg)
+      showToast(msg, "warning")
+      return
+    }
+    if (modalidade === "entrega" && calculandoEntrega) {
+      const msg = "Aguarde o cálculo da taxa de entrega."
+      setErro(msg)
+      showToast(msg, "warning")
+      return
+    }
+    if (modalidade === "entrega" && !entrega) {
+      const msg = "Não foi possível calcular a taxa de entrega. Informe outro CEP."
+      setErro(msg)
+      showToast(msg, "warning")
+      return
+    }
     setCriando(true)
     try {
       const res = await pedidosService.criar({
         lojaId,
         itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })),
+        modalidade,
+        taxaEntrega,
+        etaMinutos: entrega?.etaMinutos ?? 0,
+        distanciaKm: entrega?.distanciaKm ?? 0,
+        cep: modalidade === "entrega" ? normalizarCep(cepInput) : null,
+        latitude: modalidade === "entrega" ? latitude : null,
+        longitude: modalidade === "entrega" ? longitude : null,
       })
       setPedidoId(res.pedidoId ?? res.id)
       setModalAberto(true)
@@ -235,7 +281,32 @@ export default function CheckoutPage() {
           </section>
 
           <section className="border-b border-neutral-200 py-3">
-            <h2 className="mb-2 text-base font-bold text-neutral-900">Endereço de entrega</h2>
+            <div className="mb-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Modalidade de entrega">
+              {[
+                { id: "retirada", titulo: "Retirada na loja", descricao: "Sem taxa de entrega" },
+                { id: "entrega", titulo: "Entrega", descricao: "Taxa por distância" },
+              ].map((opcao) => (
+                <button
+                  key={opcao.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={modalidade === opcao.id}
+                  onClick={() => setModalidade(opcao.id)}
+                  className={[
+                    "rounded-xl border p-3 text-left transition-colors",
+                    modalidade === opcao.id
+                      ? "border-primary bg-primary/5 shadow-sm"
+                      : "border-neutral-200 hover:border-primary",
+                  ].join(" ")}
+                >
+                  <span className="block text-sm font-semibold text-neutral-900">{opcao.titulo}</span>
+                  <span className="block text-xs text-neutral-600">{opcao.descricao}</span>
+                </button>
+              ))}
+            </div>
+            <h2 className="mb-2 text-base font-bold text-neutral-900">
+              {modalidade === "entrega" ? "Endereço de entrega" : "Dados do cliente"}
+            </h2>
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
                 <Input
@@ -270,6 +341,24 @@ export default function CheckoutPage() {
             </div>
             {carregandoCep ? (
               <p className="mt-1 text-xs text-neutral-600" role="status">Buscando endereço…</p>
+            ) : null}
+            {modalidade === "entrega" && enderecoPreenchido ? (
+              <div className="mt-2 rounded-xl border border-primary bg-primary/5 p-3 text-sm">
+                {calculandoEntrega ? (
+                  <p className="text-neutral-600">Calculando taxa e prazo…</p>
+                ) : entrega ? (
+                  <>
+                    <p className="font-semibold text-neutral-900">
+                      Entrega padrão • {formatPreco(entrega.taxaEntrega)} • {entrega.etaMinutos} min
+                    </p>
+                    <p className="text-xs text-neutral-600">
+                      {entrega.estimado ? "Distância aproximada pelo CEP informado" : `${String(entrega.distanciaKm).replace(".", ",")} km de distância`}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-neutral-600">Não foi possível calcular a taxa. Tente novamente ou informe outro CEP.</p>
+                )}
+              </div>
             ) : null}
           </section>
 
@@ -320,13 +409,15 @@ export default function CheckoutPage() {
                 <dt className="text-neutral-600">Subtotal</dt>
                 <dd className="font-medium text-neutral-900">{formatPreco(total)}</dd>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-neutral-600">Taxa de entrega</dt>
-                <dd className="font-medium text-neutral-500">{formatPreco(0)}</dd>
-              </div>
+              {modalidade === "entrega" && enderecoPreenchido ? (
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-neutral-600">Taxa de entrega</dt>
+                  <dd className="font-medium text-neutral-500">{entrega ? formatPreco(taxaEntrega) : "—"}</dd>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between gap-2 border-t border-neutral-200 pt-2 text-base font-bold">
                 <dt>Total</dt>
-                <dd className="text-primary">{formatPreco(total)}</dd>
+                <dd className="text-primary">{formatPreco(totalComTaxa)}</dd>
               </div>
             </dl>
           </section>
@@ -376,7 +467,7 @@ export default function CheckoutPage() {
       <Modal open={modalAberto && Boolean(pedidoId)} onClose={() => setModalAberto(false)} title={pix ? "Pagamento PIX" : "Pedido criado"}>
         <PedidoCriadoCard
           pedidoId={pedidoId}
-          total={total}
+          total={totalComTaxa}
           metodo={metodo}
           onSelecionarMetodo={setMetodo}
           gerandoPix={gerandoPix}
@@ -468,6 +559,7 @@ PedidoCriadoCard.propTypes = {
   pix: PropTypes.shape({
     pixCopiaECola: PropTypes.string.isRequired,
     valorBruto: PropTypes.number.isRequired,
+    valorTotal: PropTypes.number,
   }),
   onConcluir: PropTypes.func.isRequired,
 }
@@ -498,7 +590,7 @@ function PixResultado({ pix, onConcluir }) {
 
       <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-sm">
         <span className="text-sm text-neutral-600">Valor do pedido</span>
-        <span className="text-lg font-bold text-primary">{formatPreco(pix.valorBruto)}</span>
+        <span className="text-lg font-bold text-primary">{formatPreco(pix.valorTotal ?? pix.valorBruto)}</span>
       </div>
 
       <div>
@@ -522,6 +614,7 @@ PixResultado.propTypes = {
   pix: PropTypes.shape({
     pixCopiaECola: PropTypes.string.isRequired,
     valorBruto: PropTypes.number.isRequired,
+    valorTotal: PropTypes.number,
   }).isRequired,
   onConcluir: PropTypes.func.isRequired,
 }

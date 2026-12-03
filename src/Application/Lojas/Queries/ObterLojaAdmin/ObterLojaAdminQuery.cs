@@ -65,7 +65,7 @@ public sealed class ObterLojaAdminQueryHandler : IRequestHandler<ObterLojaAdminQ
             .ToListAsync(ct);
 
         var faturamento = pedidos
-            .Where(p => p.Status == StatusPedido.Finalizado)
+            .Where(p => p.Status == StatusPedido.Finalizado || p.Status == StatusPedido.Entregue)
             .Sum(p => p.ValorBruto.Valor);
 
         var horario = HorarioHelper.ExtrairHorario(loja.HorarioFuncionamentoJson);

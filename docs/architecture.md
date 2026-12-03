@@ -1072,4 +1072,26 @@ public static async Task ApplyMigrationsAsync(this WebApplication app)
 - [ ] Criar `PedidosController` thin + `AgendaController` (`GET /api/vendedor/agenda`, `PATCH /avancar`).
 - [ ] Rodar `dotnet ef migrations add Initial` e validar que `xmin`, `geography` e `ItensAgenda`/`AprovadoEmUtc` aparecem no snapshot.
 
+## 8. Módulo de Entrega Simulada
+
+A árvore de §2.1 descreve o núcleo da solution; o módulo de entrega segue as mesmas regras de dependência e acrescenta:
+
+- `Domain`: `Enums/ModalidadeEntrega.cs`, `Services/TaxaEntregaCalculator.cs`, `Services/EntregadorFicticioService.cs`; `Entities/Pedido.cs` ganha modalidade, taxa, ETA, distância e datas de saída/entrega, com transições `SaiuParaEntrega`/`ConfirmarEntrega`.
+- `Application`: `Entregas/Queries/CalcularEntrega`, `Pedidos/Commands/GerenciarEntrega`, `Pedidos/Queries/AcompanharPedido`, `Pedidos/Queries/ListarEntregasDaLoja`, `Pedidos/Queries/ListarEntregasEmAndamento`, `Pedidos/Notificacoes/NotificacaoPedidoHelper`, `Agenda/Commands/AvancarStatusAgenda` com despacho `EmEntrega`.
+- `Infrastructure`: `Persistence/Configurations/PedidoConfiguration` e migrations `20261201174203_EntregaSimulada` + `20261201174910_EntregaStatus`.
+- `WebAPI`: `Controllers/EntregasController` e novas actions em `PedidosController`, `VendedorController` e `AdminController`; `ExceptionHandlingMiddleware` mapeia `RegraDeNegocioException` para 400.
+
+Fluxo de uma confirmação:
+
+```
+POST /api/pedidos/{id}/confirmar-entrega
+  → Policy VendorOwnerOrAdmin + validação de dono da loja no handler
+  → ConfirmarEntregaCommandHandler valida status EmEntrega e código
+  → Pedido.ConfirmarEntrega(codigo, agora) → Status=Entregue, EntregueEmUtc=agora
+  → ItemAgenda.Finalizar(agora) na mesma transação
+  → Notificação ao cliente + SaveChangesAsync
+```
+
+A regra de exposição do código de entrega vive na Application (`AcompanharPedidoQuery`), não no controller: `CodigoEntrega` é preenchido somente quando `Pedido.ClienteId == SolicitanteId`. Faturamento, dashboard e relatórios tratam `Finalizado` e `Entregue` como estados financeiros válidos.
+
 > **Regra de ouro deste documento:** Se o agente precisar "adivinhar" qualquer regra de negócio, a especificação falhou. Todo comportamento acima é normativo e deve ser implementado literalmente.

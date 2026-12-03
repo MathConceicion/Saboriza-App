@@ -2,7 +2,7 @@
 
 Marketplace de gastronomia artesanal para comércio local. O projeto conecta clientes a cozinhas e lojas próximas, permitindo descobrir estabelecimentos por localização, navegar pelo catálogo, montar pedidos e acompanhar a produção. Vendedores gerenciam loja, produtos, pedidos e agenda de produção; administradores moderam cadastros, acompanham faturamento e auditoria.
 
-> **Status:** MVP acadêmico em desenvolvimento. O PIX é fictício e o sistema não está pronto para produção. O painel admin, as solicitações e o módulo financeiro foram ampliados em 2026-11-27; o passo imediato é validar no Docker conforme [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md). Riscos de segurança em aberto estão em [ESTADO_ATUAL.md](ESTADO_ATUAL.md).
+> **Status:** MVP acadêmico em desenvolvimento. O PIX e a entrega são fictícios e o sistema não está pronto para produção. O painel admin, as solicitações e o módulo financeiro foram ampliados em 2026-11-27; a entrega simulada foi concluída em 2026-12-02. Riscos históricos de segurança estão em [ESTADO_ATUAL.md](ESTADO_ATUAL.md) e o checklist de validação em [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md).
 
 ## Funcionalidades
 
@@ -12,8 +12,9 @@ Marketplace de gastronomia artesanal para comércio local. O projeto conecta cli
 - Fluxo de upgrade de Cliente para Vendedor, com aprovação pelo administrador.
 - Carrinho com regra de loja única, criação de pedido e histórico do cliente.
 - Aprovação de pedido pelo vendedor com débito de estoque e entrada atômica na agenda de produção.
-- Agenda de produção cronológica com avanço de status: `EmPreparo`, `ProntoParaRetirada` e `Finalizado`.
-- PIX fictício com cálculo de comissão e invariante `bruto = comissão + líquido`.
+- Agenda de produção cronológica com avanço de status: `EmPreparo`, `ProntoParaRetirada`, `EmEntrega` (pedidos de entrega) e `Finalizado`.
+- Entrega simulada: modalidade Retirada/Entrega, taxa por distância, ETA, entregador fictício, código de entrega exclusivo do cliente e acompanhamento com linha do tempo.
+- PIX fictício com cálculo de comissão e invariante `bruto = comissão + líquido`; pedidos `Entregue` também entram em faturamento, dashboards e CSV.
 - Painel administrativo com moderação de vendedores e produtos, taxa de comissão, auditoria, relatório de faturamento e exportação CSV.
 - Gestão de lojas no admin: detalhes completos, suspensão, reativação e exclusão com confirmação; consulta das lojas de cada usuário.
 - Alteração de permissões de usuários pelo admin (Cliente ↔ Admin), com notificação ao usuário.
@@ -111,7 +112,7 @@ O frontend é compilado durante o build da imagem. Alterações no código exige
 
 ### Banco de dados em volume novo
 
-O compose usa `ApplyMigrations=false`, portanto as migrations não são aplicadas automaticamente. Além das migrations iniciais, o código atual inclui `20261127223517_Solicitacoes` e `20261127225522_PagamentosEReembolsos`. Em um volume novo, crie o usuário da aplicação e aplique o schema:
+O compose usa `ApplyMigrations=false`, portanto as migrations não são aplicadas automaticamente. Além das migrations iniciais, o código atual inclui `20261127223517_Solicitacoes`, `20261127225522_PagamentosEReembolsos`, `20261201174203_EntregaSimulada` e `20261201174910_EntregaStatus`. Em um volume novo, crie o usuário da aplicação e aplique o schema:
 
 ```powershell
 docker exec -it saboriza-postgres psql -U postgres -d gastronomia -c "CREATE ROLE gastronomia_app LOGIN PASSWORD 'DEFINA_A_SENHA';"
@@ -194,7 +195,8 @@ A API segue o padrão REST com controllers thin e respostas de erro padronizadas
 |---|---|
 | Autenticação | `/api/auth/registro`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/me` |
 | Catálogo | `/api/categorias`, `/api/categorias/{slug}/lojas`, `/api/lojas/proximas`, `/api/lojas/{id}`, `/api/lojas/{id}/produtos` |
-| Pedidos | `/api/pedidos`, `/api/pedidos/meus`, `/api/pedidos/{id}/aprovar`, `/api/pedidos/{id}/simular-pix`, `/api/pedidos/{id}/cancelar` |
+| Pedidos | `/api/pedidos`, `/api/pedidos/meus`, `/api/pedidos/{id}/aprovar`, `/api/pedidos/{id}/simular-pix`, `/api/pedidos/{id}/cancelar`, `/api/pedidos/{id}/acompanhamento`, `/api/pedidos/{id}/saiu-para-entrega`, `/api/pedidos/{id}/confirmar-entrega` |
+| Entregas | `/api/entregas/estimar`, `/api/vendedor/entregas`, `/api/admin/entregas` |
 | Vendedor | `/api/vendedor/solicitar-upgrade`, `/api/vendedor/loja`, `/api/vendedor/pedidos-pendentes`, `/api/vendedor/agenda` |
 | Produtos | `/api/produtos` e variações de edição, ativação e exclusão |
 | Solicitações | `/api/solicitacoes`, `/api/admin/solicitacoes`, `/api/admin/solicitacoes/{id}/aprovar`, `/api/admin/solicitacoes/{id}/recusar` |
@@ -212,6 +214,7 @@ A API segue o padrão REST com controllers thin e respostas de erro padronizadas
 | `/loja/:lojaId` | Catálogo da loja e carrinho |
 | `/checkout` | Finalização do pedido |
 | `/meus-pedidos` | Histórico do cliente |
+| `/pedido/:id` | Acompanhamento do pedido, rota da entrega e linha do tempo |
 | `/conta` | Dados da conta |
 | `/solicitacoes` | Solicitações do usuário e acompanhamento das decisões |
 | `/vender` | Solicitação de upgrade para vendedor |
@@ -232,7 +235,7 @@ A API segue o padrão REST com controllers thin e respostas de erro padronizadas
 - `Vendedor`: gerencia a própria loja, produtos, pedidos e agenda.
 - `Admin`: modera vendedores e produtos, altera a taxa de comissão, consulta auditoria e relatórios.
 
-As policies `AdminOnly`, `VendedorAprovado`, `VendorOwnerOrAdmin` e `SelfOrAdmin` controlam o acesso na API. O claim `vendor_id` só é emitido quando o vendedor está aprovado.
+As policies `AdminOnly`, `VendedorAprovado`, `VendorOwnerOrAdmin` e `SelfOrAdmin` controlam o acesso na API. O claim `vendor_id` só é emitido quando o vendedor está aprovado. O código de entrega de 4 dígitos é retornado apenas ao cliente dono do pedido; vendedor e admin veem os dados da entrega, mas não o código.
 
 ## Documentação
 

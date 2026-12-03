@@ -7,6 +7,7 @@ using GastronomiaMarketplace.Application.Agenda.Commands.AvancarStatusAgenda;
 using GastronomiaMarketplace.Application.Agenda.Queries.ListarAgendaDoDia;
 using GastronomiaMarketplace.Application.Common.Interfaces;
 using GastronomiaMarketplace.Application.Pedidos.Queries.ListarPendentes;
+using GastronomiaMarketplace.Application.Pedidos.Queries.ListarEntregasDaLoja;
 using GastronomiaMarketplace.Application.Vendedores.Commands.AtualizarLoja;
 using GastronomiaMarketplace.Application.Vendedores.Commands.DefinirHorarioSemanal;
 using GastronomiaMarketplace.Application.Vendedores.Queries.ObterLoja;
@@ -45,6 +46,19 @@ public sealed class VendedorController : ControllerBase
         var lojaId = _currentUser.LojaId ?? Guid.Empty;
         var result = await _mediator.Send(new ListarPedidosPendentesQuery(lojaId), ct);
         return Ok(result);
+    }
+
+    [HttpGet("entregas")]
+    [Authorize(Policy = "VendedorAprovado")]
+    public async Task<IActionResult> ListarEntregas([FromQuery] Guid? lojaId = null, CancellationToken ct = default)
+    {
+        if (_currentUser.LojaId is null && !_currentUser.IsAdmin && lojaId is null)
+            return BadRequest(new { error = "Vendedor sem loja vinculada." });
+        var alvo = lojaId ?? _currentUser.LojaId ?? Guid.Empty;
+        if (alvo == Guid.Empty) return BadRequest(new { error = "Informe a loja." });
+        if (!await AutorizarLojaAsync(HttpContext.RequestServices.GetRequiredService<IAuthorizationService>(), alvo)) return Forbid();
+        var query = new ListarEntregasDaLojaQuery(alvo, _currentUser.VendorId ?? Guid.Empty, _currentUser.IsAdmin);
+        return Ok(await _mediator.Send(query, ct));
     }
 
     [HttpGet("loja")]
@@ -97,15 +111,13 @@ public sealed class VendedorController : ControllerBase
     }
 
     [HttpGet("agenda")]
-    [Authorize(Policy = "VendedorAprovado")]
-    public async Task<IActionResult> ListarAgenda([FromQuery] DateTime? data, [FromQuery] StatusPedido? status, CancellationToken ct)
+    [Authorize(Policy = "VendorOwnerOrAdmin")]
+    public async Task<IActionResult> ListarAgenda([FromQuery] DateTime? data, [FromQuery] StatusPedido? status, [FromQuery] Guid? lojaId, CancellationToken ct)
     {
         if (_currentUser.VendorId is null && !_currentUser.IsAdmin) return Forbid();
-        var lojaId = _currentUser.LojaId;
-        if (lojaId is null && !_currentUser.IsAdmin) return BadRequest(new { error = "Vendedor sem loja vinculada." });
-        var targetLojaId = lojaId ?? Guid.Empty;
-        if (_currentUser.IsAdmin && targetLojaId == Guid.Empty)
-            return BadRequest(new { error = "Admin deve informar lojaId via query." });
+        var lojaIdSelecionada = lojaId ?? _currentUser.LojaId;
+        if (lojaIdSelecionada is null) return BadRequest(new { error = "Admin deve informar lojaId via query." });
+        var targetLojaId = lojaIdSelecionada.Value;
         var query = new ListarAgendaDoDiaQuery(targetLojaId, _currentUser.VendorId ?? Guid.Empty, _currentUser.IsAdmin, data, status);
         var result = await _mediator.Send(query, ct);
         return Ok(result);
@@ -116,7 +128,7 @@ public sealed class VendedorController : ControllerBase
     public async Task<IActionResult> Avancar(Guid agendaId, [FromBody] AvancarDto dto, CancellationToken ct)
     {
         if (!Enum.TryParse<StatusPedido>(dto.NovoStatus, true, out var novoStatus))
-            return BadRequest(new { error = "NovoStatus inválido. Use ProntoParaRetirada ou Finalizado." });
+            return BadRequest(new { error = "NovoStatus inválido. Use ProntoParaRetirada, EmEntrega ou Finalizado." });
         var cmd = new AvancarStatusAgendaCommand(agendaId, _currentUser.VendorId ?? Guid.Empty, _currentUser.IsAdmin, novoStatus);
         var result = await _mediator.Send(cmd, ct);
         return result.IsSuccess ? NoContent() : BadRequest(new { error = result.Error });
