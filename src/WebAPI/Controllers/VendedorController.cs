@@ -111,11 +111,11 @@ public sealed class VendedorController : ControllerBase
     }
 
     [HttpGet("agenda")]
-    [Authorize(Policy = "VendorOwnerOrAdmin")]
+    [Authorize(Policy = "VendedorAprovado")]
     public async Task<IActionResult> ListarAgenda([FromQuery] DateTime? data, [FromQuery] StatusPedido? status, [FromQuery] Guid? lojaId, CancellationToken ct)
     {
         if (_currentUser.VendorId is null && !_currentUser.IsAdmin) return Forbid();
-        var lojaIdSelecionada = lojaId ?? _currentUser.LojaId;
+        var lojaIdSelecionada = _currentUser.IsAdmin ? (lojaId ?? _currentUser.LojaId) : _currentUser.LojaId;
         if (lojaIdSelecionada is null) return BadRequest(new { error = "Admin deve informar lojaId via query." });
         var targetLojaId = lojaIdSelecionada.Value;
         var query = new ListarAgendaDoDiaQuery(targetLojaId, _currentUser.VendorId ?? Guid.Empty, _currentUser.IsAdmin, data, status);
